@@ -1,0 +1,13 @@
+{
+  "name": "theme-hud",
+  "version": "1.0.0",
+  "description": "Rainbow status line and 1,300+ funny Vietnamese spinner phrases for Claude Code, in 12 rotating emoji themes.",
+  "author": {
+    "name": "chuanghiduoc",
+    "url": "https://github.com/chuanghiduoc"
+  },
+  "homepage": "https://github.com/chuanghiduoc/claude-theme-hud",
+  "repository": "https://github.com/chuanghiduoc/claude-theme-hud",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "claude-theme-hud",
+  "description": "theme-hud: a rainbow status line and funny Vietnamese spinner phrases for Claude Code.",
+  "owner": {
+    "name": "chuanghiduoc"
+  },
+  "plugins": [
+    {
+      "name": "theme-hud",
+      "source": "./",
+      "description": "Rainbow status line and funny Vietnamese spinner phrases, in 12 emoji themes."
+    }
+  ]
+}
