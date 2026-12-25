@@ -49,6 +49,18 @@ claude plugin install theme-hud --marketplace chuanghiduoc/claude-theme-hud
 - Mod không gọi mạng. Nó chỉ ghi vào `~/.claude/theme-hud/`: chủ đề đã ghim, kiểu màu và script thông báo Windows. Thông báo chạy script đó bằng PowerShell với `-ExecutionPolicy Bypass`.
 - Git Bash (mintty) vẽ emoji đơn sắc nếu thiếu bộ ảnh emoji. Muốn có màu, chép các file PNG trong [`2D/png/128` của noto-emoji](https://github.com/googlefonts/noto-emoji/tree/main/2D/png/128) vào `~/.config/mintty/emojis/noto/`, rồi mở cửa sổ mới.
 
+## Khung chat bị cuộn mất khi câu trả lời dài?
+
+Đây là cài đặt của Claude Code trên từng máy, mod không bật giúp được. Gõ một lần:
+
+```
+/tui fullscreen
+```
+
+Claude Code khởi động lại, giữ nguyên cuộc trò chuyện, rồi ghim khung chat và status line ở đáy. Xem lại đoạn cũ bằng con lăn chuột hoặc `PgUp`/`PgDn`. Muốn về kiểu cũ thì gõ `/tui default`.
+
+Nếu vẫn bị cuộn khi chạy qua SSH vào Windows hoặc `tmux -CC` của iTerm2, đặt biến môi trường `CLAUDE_CODE_NO_FLICKER=1` rồi mở lại Claude Code.
+
 ## Cập nhật và gỡ
 
 ```
