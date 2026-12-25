@@ -383,43 +383,35 @@ describe('tok/s on the duration line', () => {
   })
 })
 
-describe('live tok/s on the spinner', () => {
-  const spin = ($: any, mode: 'responding' | 'thinking' | 'tool-use') =>
-    $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'Spinner', props: { word: 'Baked', message: null, suffix: '…', mode } })
-
-  test('estimated rate appears while generating, hidden during tool-use', async ($, on) => {
+describe('output speed on the status line', () => {
+  test('live while text streams, measured when the response ended', async ($, on) => {
     const w = world(on)
+    on('session.usage', () => ({ value: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] } }))
+    on('session.model', () => ({ value: 'claude-opus-5-6' }))
+    on('session.cwd', () => ({ value: '/work/my-app' }))
+    on('vcs.detect', () => null)
     on('turn.start', (_$: any, e: any) => ({ turnId: e.turnId }))
-    // Engine-beneath turn.step: stream 400 characters of visible text.
+    // 400 characters in the first second; 120 tokens in 2 s in total.
     on('turn.step', async function* (_$: any, e: any) {
+      yield { kind: 'text', index: 0, text: '' }
+      await w.clock.advance(1000)
       yield { kind: 'text', index: 0, text: 'x'.repeat(400) }
-      return { turnId: e.turnId, index: e.index, answer: 'x'.repeat(400), toolUses: [], stopReason: 'end_turn', usage: null }
+      await w.clock.advance(1000)
+      yield { kind: 'text', index: 0, text: '' }
+      return { turnId: e.turnId, index: e.index, answer: 'x', toolUses: [], stopReason: 'end_turn', usage: { input_tokens: 1, output_tokens: 120, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, model: 'm' } }
     })
     await start($)
-    await theme($, 'noel')
+    await w.clock.settle()
+    const props = { text: null, isManaged: false, isWorking: true, maxRows: 5, columns: 140 }
+    const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'StatusLine', props })
+    const shown = () => String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')
+    expect(shown()).not.toContain('tok/s')
     await $.turn.start({ text: 'hi', turnId: 't1' })
-    for await (const _c of $.turn.step({ turnId: 't1', index: 0, model: 'm', messageCount: 1 })) {
-      // drain: theme-hud's turn.step hook counts the streamed characters
-    }
-    await w.clock.advance(2000) // 2 s since turn.start
-    // 400 chars ≈ 100 tokens / 2 s -> 50 tok/s, shown directly (the spinner
-    // hook fires too rarely to animate, so it just shows the live estimate).
-    await spin($, 'responding')
-    expect(w.seen.Spinner.word).toMatch(/· 50 tok\/s$/)
-    // During tool-use the rate is hidden (would be misleading).
-    await spin($, 'tool-use')
-    expect(w.seen.Spinner.word).not.toMatch(/tok\/s/)
-  })
-
-  test('no rate before any text has streamed', async ($, on) => {
-    const w = world(on)
-    on('turn.start', (_$: any, e: any) => ({ turnId: e.turnId }))
-    await start($)
-    await theme($, 'noel')
-    await $.turn.start({ text: 'hi', turnId: 't1' })
-    await w.clock.advance(2000)
-    await spin($, 'responding')
-    expect(w.seen.Spinner.word).not.toMatch(/tok\/s/)
+    const live: string[] = []
+    for await (const _c of $.turn.step({ turnId: 't1', index: 0, model: 'm', messageCount: 1 })) live.push(shown())
+    expect(live.at(-1)).toMatch(/\| ~\d+ tok\/s\n/)
+    await ui.redraw({ ...props, isWorking: false })
+    expect(shown()).toContain('| 60 tok/s\n')
   })
 })
 

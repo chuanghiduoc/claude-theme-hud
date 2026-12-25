@@ -2,9 +2,11 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import { animate } from './rainbow'
+import { addSample, calibrate, liveSpeed, measuredSpeed, speedText } from './speed'
+import type { Sample } from './speed'
 import { folderName, statusText } from './statusline'
 import type { Figures } from './statusline'
-import { DEFAULT_STYLE, THEME_SECS, THEMES, formatDuration, formatTokPerSec, liveTokPerSecValue, parsePinText, parseStyle, parseTheme, pick, spinnerPhrase, STYLES, themeAt, themeIndex } from './themes'
+import { DEFAULT_STYLE, THEME_SECS, THEMES, formatDuration, formatTokPerSec, parsePinText, parseStyle, parseTheme, pick, spinnerPhrase, STYLES, themeAt, themeIndex } from './themes'
 import type { Style } from './themes'
 
 // `/theme` is a built-in of Claude Code (its color theme picker): registering
@@ -95,12 +97,14 @@ const tokPerSec = new Map<number, string>()
 // older row's number. Keyed by requestId, bounded like `frozen`.
 const frozenTps = new Map<string, string>()
 
-// Live (in-progress) tok/s on the spinner. The engine exposes no running token
-// count to a plugin, so this is ESTIMATED from the characters streamed this
-// turn (~4 chars/token) over the elapsed time. Main-loop turn only; reset at
-// turn.start and session.start.
-let liveStartMs: number | undefined
-let liveChars = 0
+let turnStartMs: number | undefined
+
+// Output speed of the main loop (speed.ts). `beat` samples `streamedChars`; each
+// response of the model replaces `measured` when it ends.
+let streamedChars = 0
+let samples: Sample[] = []
+let measured: number | null = null
+let charsPerToken: number | undefined
 
 // What the status line shows. Read again by `collect`, never while drawing.
 let figures: Figures | undefined
@@ -202,6 +206,7 @@ async function tick($: EngineInterface) {
 // Four beats a second for the rainbow; cancelled before re-arming, like `schedule`.
 async function beat($: EngineInterface) {
   const now = await $.clock.now()
+  samples = addSample(samples, { atMs: now, chars: streamedChars })
   await update($, beatAtom, () => now)
 }
 function startBeat($: EngineInterface) {
@@ -211,8 +216,9 @@ function startBeat($: EngineInterface) {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    liveStartMs = undefined
-    liveChars = 0
+    turnStartMs = undefined
+    samples = []
+    measured = null
     try {
       pin = await readPin($)
       style = await readStyle($)
@@ -272,47 +278,45 @@ export const register: Register = on => {
     }
   })
 
-  // Mark the turn's start (main loop only; a subagent raises no turn.start) and
-  // reset the streamed-character counter, for the spinner's live tok/s.
+  // Mark the turn's start (main loop only; a subagent raises no turn.start).
   on('turn.start', async ($, e, next) => {
-    liveStartMs = await $.clock.now()
-    liveChars = 0
+    turnStartMs = await $.clock.now()
     return next(e)
   })
 
-  // Count the characters the main-loop turn streams, to estimate live tokens.
+  // Count the characters that the main loop streams, and measure each response from
+  // its first chunk, so waiting and tool time do not lower the speed.
   // A pass-through streaming hook: observe each chunk, yield it unchanged.
   on('turn.step', async function* ($, e, next) {
     const main = e.agentId === undefined
     if (main) effort = e.effort === undefined ? undefined : String(e.effort)
-    for await (const c of next(e)) {
+    const charsBefore = streamedChars
+    let firstChunkMs: number | undefined
+    const stream = next(e)
+    for await (const c of stream) {
       if (main) {
-        if (c.kind === 'text' || c.kind === 'thinking') liveChars += c.text.length
-        else if (c.kind === 'input') liveChars += c.json.length
+        firstChunkMs ??= await $.clock.now()
+        if (c.kind === 'text' || c.kind === 'thinking') streamedChars += c.text.length
+        else if (c.kind === 'input') streamedChars += c.json.length
       }
       yield c
     }
+    const response = await stream.result
+    if (main && firstChunkMs !== undefined && response.usage) {
+      const tokens = response.usage.output_tokens
+      measured = measuredSpeed(tokens, (await $.clock.now()) - firstChunkMs) ?? measured
+      charsPerToken = calibrate(streamedChars - charsBefore, tokens, charsPerToken)
+    }
+    return response
   })
 
-  // 1. Spinner: themed icon + verb, seeded by the engine's per-turn word, plus
-  // an ESTIMATED live tok/s while the model generates. Time, the token count and
-  // suffix stay the engine's. Terminal only: on the desktop `word` is the step's
-  // real description. The engine calls this hook only when the spinner's props
-  // change (measured ~0.3-1x/s, not per frame), so the number appears only on
-  // the few renders where some text has streamed — it is intermittent, not
-  // continuous, and cannot be smoothly animated.
+  // 1. Spinner: themed icon + phrase. Time, token count and suffix stay the engine's.
+  // Terminal only: on the desktop `word` is the step's real description.
   on('ui.render', { component: 'Spinner', surface: 'terminal' }, async ($, e, next) => {
     if (e.props.message !== null) return next(e)
     const t = themeAt(current)
     const now = await $.clock.now()
-    let word = `${pick(t.icons, e.props.word)} ${spinnerPhrase(t, e.props.word, liveStartMs ?? now, now)}`
-    if ((e.props.mode === 'responding' || e.props.mode === 'thinking') && liveStartMs !== undefined) {
-      const rate = liveTokPerSecValue(liveChars, now - liveStartMs)
-      if (rate !== null) {
-        const shown = Math.round(rate)
-        if (shown >= 1) word += ` · ${shown} tok/s`
-      }
-    }
+    const word = `${pick(t.icons, e.props.word)} ${spinnerPhrase(t, e.props.word, turnStartMs ?? now, now)}`
     return next({ ...e, props: { ...e.props, word } })
   })
 
@@ -378,7 +382,7 @@ export const register: Register = on => {
     await read($, beatAtom)
     if (!figures) return next(e)
     const now = await $.clock.now()
-    const text = statusText(figures, themeAt(current), now, e.props.columns)
+    const text = statusText({ ...figures, speed: speedText(e.props.isWorking ? liveSpeed(samples, charsPerToken) : null, measured) }, themeAt(current), now, e.props.columns)
     return next({ ...e, props: { ...e.props, text: animate(text, current, now / 1000, style) } })
   })
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { THEMES, THEME_SECS, formatDuration, formatTokPerSec, liveTokPerSecValue, parsePinText, parseStyle, parseTheme, pick, spinnerPhrase, themeIndex } from '../hooks/themes'
+import { THEMES, THEME_SECS, formatDuration, formatTokPerSec, parsePinText, parseStyle, parseTheme, pick, spinnerPhrase, themeIndex } from '../hooks/themes'
 import { JOKES } from '../hooks/verbs'
 
 // [epoch seconds, theme index] with THEME_SECS=10 and 12 themes.
@@ -95,18 +95,6 @@ describe('helpers', () => {
     expect(formatDuration(64000)).toBe('1m 4s')
     expect(formatDuration(192000)).toBe('3m 12s')
     expect(formatDuration(3723000)).toBe('1h 2m 3s')
-  })
-
-  test('liveTokPerSecValue', () => {
-    // 400 chars ≈ 100 tokens over 2 s -> 50 (raw; the spinner rounds it).
-    expect(liveTokPerSecValue(400, 2000)).toBe(50)
-    expect(liveTokPerSecValue(4000, 10000)).toBe(100)
-    expect(liveTokPerSecValue(410, 2000)).toBe(51.25)
-    // Not computable -> null.
-    expect(liveTokPerSecValue(0, 1000)).toBeNull()
-    expect(liveTokPerSecValue(400, 0)).toBeNull()
-    expect(liveTokPerSecValue(Number.NaN, 1000)).toBeNull()
-    expect(liveTokPerSecValue(400, Number.POSITIVE_INFINITY)).toBeNull()
   })
 
   test('formatTokPerSec', () => {

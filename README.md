@@ -27,7 +27,7 @@ claude plugin install theme-hud --marketplace chuanghiduoc/claude-theme-hud
 ## Có gì
 
 - **Spinner:** hơn 1.300 câu tiếng Việt, một nửa là câu theo chủ đề, một nửa là câu bựa. Mỗi lượt một câu, lượt dài thì 10 giây đổi một câu.
-- **Status line:** model, mức effort, thư mục, git branch, chi phí ước tính, thời gian phiên, context, hạn mức 5 giờ và 7 ngày, tỉ lệ cache. Số % chuyển đỏ từ 80%.
+- **Status line:** model, mức effort, thư mục, git branch, chi phí ước tính, thời gian phiên, tốc độ tok/s, context, hạn mức 5 giờ và 7 ngày, tỉ lệ cache. Số % chuyển đỏ từ 80%. Tốc độ có dấu `~` là ước lượng lúc model đang viết, không có dấu là số đo thật của lần trả lời gần nhất.
 - **Dòng kết thúc lượt:** thời gian và tốc độ tok/s.
 - **Thông báo Windows:** khi một lượt từ 30 giây trở lên chạy xong.
 

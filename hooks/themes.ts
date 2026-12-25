@@ -194,20 +194,6 @@ export const formatTokPerSec = (outputTokens: number, durationMs: number): strin
   return (outputTokens / (durationMs / 1000)).toFixed(1)
 }
 
-/**
- * The LIVE tok/s while a turn streams: the engine exposes no running token
- * count to a plugin, so output tokens are estimated from the streamed
- * characters (~4 chars/token) over the elapsed time. Returns the raw rate (the
- * spinner rounds it); null when it cannot be computed. Note: the spinner hook
- * fires only when the engine's props change (~0.3-1x/s, not per frame), so this
- * number updates a few times per turn and cannot be smoothly animated.
- */
-export const liveTokPerSecValue = (chars: number, elapsedMs: number): number | null => {
-  if (!Number.isFinite(chars) || !Number.isFinite(elapsedMs)) return null
-  if (chars <= 0 || elapsedMs <= 0) return null
-  return chars / 4 / (elapsedMs / 1000)
-}
-
 /** `3s`, `1m 4s`, `1h 2m 3s`. */
 export const formatDuration = (ms: number): string => {
   const total = Math.max(0, Math.round(ms / 1000))

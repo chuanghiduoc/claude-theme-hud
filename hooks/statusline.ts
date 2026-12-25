@@ -10,6 +10,8 @@ export type Figures = {
   folder: string
   branch?: string
   effort?: string
+  /** Output speed, as speed.ts writes it. */
+  speed?: string
   /** Share of the last turn's input that the prompt cache served, 0 to 1. */
   cacheHit?: number
 }
@@ -57,7 +59,7 @@ const bar = (label: string, pct: number, cells: number): string => {
 }
 
 export const statusText = (figures: Figures, theme: Theme, nowMs: number, columns: number): string => {
-  const { usage, model, folder, branch, effort, cacheHit } = figures
+  const { usage, model, folder, branch, effort, speed, cacheHit } = figures
   const [modelIcon, contextIcon, sessionIcon, weekIcon] = theme.icons
   const cells = columns >= WIDE_COLUMNS ? WIDE_BAR : NARROW_BAR
   const session = usage.rateLimits.find(limit => limit.kind === 'five_hour')
@@ -70,6 +72,7 @@ export const statusText = (figures: Figures, theme: Theme, nowMs: number, column
       branch,
       usage.cost && `$${usage.cost.usd.toFixed(2)}`,
       duration(nowMs - usage.startedAt),
+      speed,
     ]),
     row([
       bar(`${contextIcon} Context`, usage.context.percent ?? 0, cells),
