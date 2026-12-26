@@ -1,6 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
+import { setUpMinttyEmojis } from './mintty'
 import { animate } from './rainbow'
 import { addSample, calibrate, liveSpeed, measuredSpeed, speedText } from './speed'
 import type { Sample } from './speed'
@@ -229,6 +230,8 @@ export const register: Register = on => {
       startBeat($)
       collectSoon($)
     }
+    // Not awaited: the session does not wait for the emoji images.
+    void homeDir($).then(home => setUpMinttyEmojis($, home)).catch(err => $.ui.toast(`theme-hud: chưa cài được emoji màu: ${String(err)}`))
     try {
       await $.command.register({
         name: COMMAND,
@@ -285,26 +288,26 @@ export const register: Register = on => {
   })
 
   // Count the characters that the main loop streams, and measure each response from
-  // its first chunk, so waiting and tool time do not lower the speed.
+  // its request, so tool time does not lower the speed. Not from its first chunk: a
+  // response that arrives in one burst would then seem to take a few milliseconds.
   // A pass-through streaming hook: observe each chunk, yield it unchanged.
   on('turn.step', async function* ($, e, next) {
     const main = e.agentId === undefined
     if (main) effort = e.effort === undefined ? undefined : String(e.effort)
     const charsBefore = streamedChars
-    let firstChunkMs: number | undefined
+    const requestMs = await $.clock.now()
     const stream = next(e)
     for await (const c of stream) {
       if (main) {
-        firstChunkMs ??= await $.clock.now()
         if (c.kind === 'text' || c.kind === 'thinking') streamedChars += c.text.length
         else if (c.kind === 'input') streamedChars += c.json.length
       }
       yield c
     }
     const response = await stream.result
-    if (main && firstChunkMs !== undefined && response.usage) {
+    if (main && response.usage) {
       const tokens = response.usage.output_tokens
-      measured = measuredSpeed(tokens, (await $.clock.now()) - firstChunkMs) ?? measured
+      measured = measuredSpeed(tokens, (await $.clock.now()) - requestMs) ?? measured
       charsPerToken = calibrate(streamedChars - charsBefore, tokens, charsPerToken)
     }
     return response

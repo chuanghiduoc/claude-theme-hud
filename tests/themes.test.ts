@@ -3,16 +3,16 @@ import { describe, expect, test } from 'claude-code/testing'
 import { THEMES, THEME_SECS, formatDuration, formatTokPerSec, parsePinText, parseStyle, parseTheme, pick, spinnerPhrase, themeIndex } from '../hooks/themes'
 import { JOKES } from '../hooks/verbs'
 
-// [epoch seconds, theme index] with THEME_SECS=10 and 12 themes.
+// [epoch seconds, theme index] with THEME_SECS=10 and 30 themes.
 const EPOCHS: ReadonlyArray<readonly [number, number]> = [
-  [0, 0], [9, 0], [10, 1], [119, 11], [120, 0],
+  [0, 0], [9, 0], [10, 1], [299, 29], [300, 0],
   [1791234610, 1], [1791234619, 1], [1791234620, 2],
 ]
 
 describe('theme index', () => {
-  test('12 themes, 10 s; icons the status line can swap', () => {
+  test('30 themes, 10 s; icons the status line can swap', () => {
     expect(THEME_SECS).toBe(10)
-    expect(THEMES).toHaveLength(12)
+    expect(THEMES).toHaveLength(30)
     expect(new Set(THEMES.map(t => t.icons[0])).size).toBe(THEMES.length)
     for (const t of THEMES) {
       expect(new Set(t.icons).size).toBe(4)
@@ -32,7 +32,7 @@ describe('theme index', () => {
     for (const [sec, want] of EPOCHS) {
       expect(themeIndex(sec * 1000, 5)).toBe(5)
       expect(themeIndex(sec * 1000, null)).toBe(want)
-      expect(themeIndex(sec * 1000, 12)).toBe(want)
+      expect(themeIndex(sec * 1000, THEMES.length)).toBe(want)
       expect(themeIndex(sec * 1000, -1)).toBe(want)
       expect(themeIndex(sec * 1000, 1.5)).toBe(want)
     }
@@ -42,7 +42,7 @@ describe('theme index', () => {
     expect(parsePinText('0')).toBe(0)
     expect(parsePinText('6\n')).toBe(6)
     expect(parsePinText('06')).toBe(6)
-    for (const bad of ['', '12', '-1', ' 2', 'abc', '1234567890', '2 ']) expect(parsePinText(bad), bad).toBeNull()
+    for (const bad of ['', '30', '-1', ' 2', 'abc', '1234567890', '2 ']) expect(parsePinText(bad), bad).toBeNull()
   })
 
   test('Date is available in the hooks environment', () => {
@@ -55,7 +55,7 @@ describe('helpers', () => {
     expect(parseTheme('1')).toBe(0)
     expect(parseTheme('7')).toBe(6)
     expect(parseTheme('0')).toBeUndefined()
-    expect(parseTheme('13')).toBeUndefined()
+    expect(parseTheme('31')).toBeUndefined()
     expect(parseTheme('ca phe')).toBe(10)
     expect(parseTheme('Tết')).toBe(2)
     expect(parseTheme('tet')).toBe(2)
@@ -80,7 +80,7 @@ describe('helpers', () => {
     const everything = [...JOKES, ...THEMES.flatMap(t => t.verbs)]
     expect(new Set(everything).size).toBe(everything.length)
     const shown = new Set<string>()
-    for (let turn = 0; turn < 6000; turn++) shown.add(spinnerPhrase(THEMES[0], 'Baking', turn * 61_237, turn * 61_237))
+    for (let turn = 0; turn < 40_000; turn++) shown.add(spinnerPhrase(THEMES[0], 'Baking', turn * 61_237, turn * 61_237))
     expect(shown.size).toBe(JOKES.length + THEMES[0].verbs.length)
   })
 

@@ -16,7 +16,7 @@ const SYSROOT = 'C:\\Windows'
 // On Windows the engine's fs makes `/home/tester/x` into `C:\home\tester\x`;
 // keying the in-memory files by this form keeps the tests the same on any OS.
 const norm = (p: string) => p.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
-// 1791234610 s: 179123461 % 12 = 1 (Halloween); ten seconds later -> 2 (Tết).
+// 1791234610 s: 179123461 % 30 = 1 (Halloween); ten seconds later -> 2 (Tết).
 const T0 = 1791234610_000
 const SURFACES = ['terminal', 'desktop'] as const
 
@@ -167,7 +167,7 @@ describe('/theme-hud command and the pin file', () => {
     expect(w.seen.SessionMode.modes).toEqual([label(1)])
   })
 
-  for (const [content, want] of [['4', 4], ['4\n', 4], ['0', 0], ['12', 1], ['abc', 1], ['', 1], [' 2', 1], ['1234567890', 1]] as const) {
+  for (const [content, want] of [['4', 4], ['4\n', 4], ['0', 0], ['30', 1], ['abc', 1], ['', 1], [' 2', 1], ['1234567890', 1]] as const) {
     test(`pin file ${JSON.stringify(content)} read at session.start -> ${themeAt(want).name}`, async ($, on) => {
       const w = world(on, { files: { [PIN_PATH]: content } })
       await start($)
@@ -412,6 +412,28 @@ describe('output speed on the status line', () => {
     expect(live.at(-1)).toMatch(/\| ~\d+ tok\/s\n/)
     await ui.redraw({ ...props, isWorking: false })
     expect(shown()).toContain('| 60 tok/s\n')
+  })
+})
+
+describe('output speed of a response that arrives in one burst', () => {
+  test('512 tokens in 24 ms after an 8 s wait: 64 tok/s, not 21333', async ($, on) => {
+    const w = world(on)
+    on('session.usage', () => ({ value: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] } }))
+    on('session.model', () => ({ value: 'claude-opus-5-6' }))
+    on('session.cwd', () => ({ value: '/work/my-app' }))
+    on('vcs.detect', () => null)
+    on('turn.step', async function* (_$: any, e: any) {
+      await w.clock.advance(7_976)
+      yield { kind: 'text', index: 0, text: 'x'.repeat(420) }
+      await w.clock.advance(24)
+      yield { kind: 'text', index: 0, text: 'x'.repeat(421) }
+      return { turnId: e.turnId, index: e.index, answer: 'x', toolUses: [], stopReason: 'end_turn', usage: { input_tokens: 1, output_tokens: 512, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, model: 'm' } }
+    })
+    await start($)
+    await w.clock.settle()
+    for await (const _c of $.turn.step({ turnId: 't1', index: 0, model: 'm', messageCount: 1 })) { /* drain */ }
+    await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'StatusLine', props: { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 140 } })
+    expect(String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')).toContain('| 64 tok/s\n')
   })
 })
 

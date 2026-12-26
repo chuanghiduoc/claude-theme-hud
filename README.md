@@ -1,6 +1,6 @@
 # theme-hud
 
-Claude Code đang nghĩ thì hiện "Cúng gà cho server", "Não đang cập nhật 37%" thay cho "Contemplating…". Kèm status line rainbow và 12 chủ đề emoji tự xoay.
+Claude Code đang nghĩ thì hiện "Cúng gà cho server", "Não đang cập nhật 37%" thay cho "Contemplating…". Kèm status line rainbow và 30 chủ đề emoji tự xoay.
 
 ![Spinner và status line](assets/spinner.png)
 
@@ -26,12 +26,12 @@ claude plugin install theme-hud --marketplace chuanghiduoc/claude-theme-hud
 
 ## Có gì
 
-- **Spinner:** hơn 1.300 câu tiếng Việt, một nửa là câu theo chủ đề, một nửa là câu bựa. Mỗi lượt một câu, lượt dài thì 10 giây đổi một câu.
-- **Status line:** model, mức effort, thư mục, git branch, chi phí ước tính, thời gian phiên, tốc độ tok/s, context, hạn mức 5 giờ và 7 ngày, tỉ lệ cache. Số % chuyển đỏ từ 80%. Tốc độ có dấu `~` là ước lượng lúc model đang viết, không có dấu là số đo thật của lần trả lời gần nhất.
+- **Spinner:** hơn 4.300 câu tiếng Việt, một nửa là câu theo chủ đề, một nửa là câu bựa. Mỗi lượt một câu, lượt dài thì 10 giây đổi một câu.
+- **Status line:** model, mức effort, thư mục, git branch, chi phí ước tính, thời gian phiên, tốc độ tok/s, context, hạn mức 5 giờ và 7 ngày, tỉ lệ cache. Số % chuyển đỏ từ 80%. Tốc độ có dấu `~` là ước lượng lúc model đang viết, không có dấu là số đo của lần trả lời gần nhất, tính từ lúc gửi yêu cầu tới lúc nhận xong.
 - **Dòng kết thúc lượt:** thời gian và tốc độ tok/s.
 - **Thông báo Windows:** khi một lượt từ 30 giây trở lên chạy xong.
 
-12 chủ đề: Noel, Halloween, Tết, Trung thu, Valentine, Mùa hè, Vũ trụ, Hacker, Mèo, Phở, Cà phê, Bóng đá.
+30 chủ đề: Noel, Halloween, Tết, Trung thu, Valentine, Mùa hè, Vũ trụ, Hacker, Mèo, Phở, Cà phê, Bóng đá, Đại dương, Nông trại, Chó, Game, Âm nhạc, Công trường, Đi phượt, Phim ảnh, Khủng long, Cổ tích, Cướp biển, Phòng gym, Trường học, Nhậu, Đám cưới, Vườn cây, Thám tử, Rừng xanh.
 
 ## Lệnh
 
@@ -46,8 +46,8 @@ claude plugin install theme-hud --marketplace chuanghiduoc/claude-theme-hud
 ## Cần biết
 
 - Mod này thay chỗ lệnh `statusLine` trong `settings.json` của bạn. Gỡ mod thì status line cũ hiện lại.
-- Mod không gọi mạng. Nó chỉ ghi vào `~/.claude/theme-hud/`: chủ đề đã ghim, kiểu màu và script thông báo Windows. Thông báo chạy script đó bằng PowerShell với `-ExecutionPolicy Bypass`.
-- Git Bash (mintty) vẽ emoji đơn sắc nếu thiếu bộ ảnh emoji. Muốn có màu, chép các file PNG trong [`2D/png/128` của noto-emoji](https://github.com/googlefonts/noto-emoji/tree/main/2D/png/128) vào `~/.config/mintty/emojis/noto/`, rồi mở cửa sổ mới.
+- Mod không gọi mạng. Nó ghi vào `~/.claude/theme-hud/`: chủ đề đã ghim, kiểu màu, dấu đã cài emoji và script thông báo Windows. Trên Git Bash nó còn cài emoji màu, xem dưới đây. Thông báo chạy script đó bằng PowerShell với `-ExecutionPolicy Bypass`.
+- **Git Bash (mintty):** terminal này vẽ emoji đơn sắc nếu thiếu bộ ảnh emoji, nên lần chạy đầu mod tự cài. Nó chép ảnh vào `~/.config/mintty/emojis/noto/`, sao lưu file cấu hình mintty (thêm đuôi `.bak-theme-hud`) rồi thêm dòng `Emojis=noto`. Mở cửa sổ mới để thấy màu. Mod không làm gì nếu bạn đã có dòng `Emojis=`, và không thêm lại nếu bạn xoá nó. Mod chỉ mang theo ảnh của các icon trong chủ đề; muốn đủ mọi emoji thì chép thêm từ [`2D/png/128` của noto-emoji](https://github.com/googlefonts/noto-emoji/tree/main/2D/png/128).
 
 ## Khung chat bị cuộn mất khi câu trả lời dài?
 
@@ -76,7 +76,7 @@ Chạy test: `claude plugin test .`
 
 ## English
 
-A Claude Code mod with a rainbow status line and more than 1,300 Vietnamese spinner phrases in 12 emoji themes. To install it, type this line in Claude Code:
+A Claude Code mod with a rainbow status line and more than 4,300 Vietnamese spinner phrases in 30 emoji themes. On Git Bash (mintty) it sets up color emoji on the first run: it copies images to `~/.config/mintty/emojis/noto/`, backs up the mintty config and adds `Emojis=noto`. To install it, type this line in Claude Code:
 
 ```
 /plugin install theme-hud --marketplace chuanghiduoc/claude-theme-hud
@@ -84,4 +84,4 @@ A Claude Code mod with a rainbow status line and more than 1,300 Vietnamese spin
 
 ## Giấy phép
 
-[MIT](LICENSE)
+[MIT](LICENSE). Ảnh emoji trong `assets/emojis/noto/` là của [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Google), theo giấy phép kèm tại [assets/emojis/LICENSE](assets/emojis/LICENSE).

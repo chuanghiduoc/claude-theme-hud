@@ -17,6 +17,10 @@ describe('output speed', () => {
     expect(liveSpeed([{ atMs: 0, chars: 9 }, { atMs: 500, chars: 9 }])).toBeNull()
   })
 
+  test('live: null until the samples span one second', () => {
+    expect(liveSpeed([{ atMs: 0, chars: 0 }, { atMs: 250, chars: 2_000 }])).toBeNull()
+  })
+
   test('measured, calibrated, written', () => {
     expect(measuredSpeed(100, 2_000)).toBe(50)
     expect(measuredSpeed(0, 2_000)).toBeNull()

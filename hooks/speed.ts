@@ -5,6 +5,8 @@
 export type Sample = { atMs: number; chars: number }
 
 const WINDOW_MS = 3_000
+// Over a shorter time, one burst of text gives a speed that is much too high.
+const MIN_SPAN_MS = 1_000
 const DEFAULT_CHARS_PER_TOKEN = 4
 // Outside this range the response had hidden text (thinking), so it calibrates nothing.
 const MIN_CHARS_PER_TOKEN = 1.5
@@ -14,15 +16,15 @@ const MAX_CHARS_PER_TOKEN = 5
 export const addSample = (samples: readonly Sample[], sample: Sample): Sample[] =>
   [...samples.filter(s => sample.atMs - s.atMs <= WINDOW_MS), sample]
 
-/** Estimated tok/s over the window; null when no text arrived in it. */
+/** Estimated tok/s over the window; null when no text arrived in it, or it is too short. */
 export const liveSpeed = (samples: readonly Sample[], charsPerToken = DEFAULT_CHARS_PER_TOKEN): number | null => {
   const first = samples[0]
   const last = samples.at(-1)
-  if (!first || !last || last.atMs <= first.atMs || last.chars <= first.chars) return null
+  if (!first || !last || last.atMs - first.atMs < MIN_SPAN_MS || last.chars <= first.chars) return null
   return ((last.chars - first.chars) / charsPerToken) / ((last.atMs - first.atMs) / 1000)
 }
 
-/** Measured tok/s of one response; null when it cannot be computed. */
+/** Measured tok/s of one response, from its request to its end; null when it cannot be computed. */
 export const measuredSpeed = (outputTokens: number, elapsedMs: number): number | null =>
   outputTokens > 0 && elapsedMs > 0 ? outputTokens / (elapsedMs / 1000) : null
 
