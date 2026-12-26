@@ -42,11 +42,18 @@ claude plugin install theme-hud --marketplace chuanghiduoc/claude-theme-hud
 | `/theme-hud auto` | Tự xoay, 10 giây một chủ đề |
 | `/theme-hud style rainbow` | Màu cầu vồng (mặc định) |
 | `/theme-hud style accent` | Màu theo chủ đề |
+| `/theme-hud notify` | Xem tên, tiêu đề, icon của thông báo Windows |
+| `/theme-hud notify name Thợ Gõ Thuê` | Đổi tên hiện trên thông báo (mặc định: Trùm Đốt Token) |
+| `/theme-hud notify title Xong nha sếp` | Đổi dòng tiêu đề (mặc định: Claude Code) |
+| `/theme-hud notify icon 🚀` | Đổi icon: emoji trong các chủ đề, hoặc đường dẫn như `C:\anh\logo.png` |
+| `/theme-hud notify test` | Bắn thử một thông báo |
+| `/theme-hud notify reset` | Về mặc định |
 
 ## Cần biết
 
 - Mod này thay chỗ lệnh `statusLine` trong `settings.json` của bạn. Gỡ mod thì status line cũ hiện lại.
-- Mod không gọi mạng. Nó ghi vào `~/.claude/theme-hud/`: chủ đề đã ghim, kiểu màu, dấu đã cài emoji và script thông báo Windows. Trên Git Bash nó còn cài emoji màu, xem dưới đây. Thông báo chạy script đó bằng PowerShell với `-ExecutionPolicy Bypass`.
+- Mod không gọi mạng. Nó ghi vào `~/.claude/theme-hud/`: chủ đề đã ghim, kiểu màu, dấu đã cài emoji, script, icon và cài đặt thông báo Windows. Trên Git Bash nó còn cài emoji màu, xem dưới đây. Thông báo chạy script đó bằng PowerShell với `-ExecutionPolicy Bypass`.
+- Để thông báo có tên và icon riêng, mod ghi khoá registry `HKCU\Software\Classes\AppUserModelId\ThemeHud.Notify`, không cần quyền admin. Gỡ mod xong muốn xoá thì chạy trong PowerShell: `Remove-Item HKCU:\Software\Classes\AppUserModelId\ThemeHud.Notify`.
 - **Git Bash (mintty):** terminal này vẽ emoji đơn sắc nếu thiếu bộ ảnh emoji, nên lần chạy đầu mod tự cài. Nó chép ảnh vào `~/.config/mintty/emojis/noto/`, sao lưu file cấu hình mintty (thêm đuôi `.bak-theme-hud`) rồi thêm dòng `Emojis=noto`. Mở cửa sổ mới để thấy màu. Mod không làm gì nếu bạn đã có dòng `Emojis=`, và không thêm lại nếu bạn xoá nó. Mod chỉ mang theo ảnh của các icon trong chủ đề; muốn đủ mọi emoji thì chép thêm từ [`2D/png/128` của noto-emoji](https://github.com/googlefonts/noto-emoji/tree/main/2D/png/128).
 
 ## Khung chat bị cuộn mất khi câu trả lời dài?

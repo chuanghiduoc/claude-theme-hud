@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import type { Plugin } from 'claude-code/testing'
 import type { On, RenderElement } from 'claude-code'
 
-import { TOAST_SCRIPT, toastArgv } from '../hooks/register'
+import { DEFAULT_IDENTITY, TOAST_SCRIPT, parseIdentity, toastArgv } from '../hooks/notify'
 import { THEMES, themeAt, themeIndex } from '../hooks/themes'
 import { JOKES } from '../hooks/verbs'
 
@@ -43,7 +43,8 @@ const world = (on: On, opts: WorldOptions = {}): World => {
     clock: mock.clock(on, { now: opts.now ?? T0 }),
   }
   on('env.get', ($, e) => ({ value: e.name === 'HOME' ? HOME : e.name === 'SystemRoot' ? SYSROOT : undefined }))
-  on('fs.exists', ($, e) => ({ value: norm(e.path) in w.files }))
+  // The plugin's own images are on the disk.
+  on('fs.exists', ($, e) => ({ value: norm(e.path) in w.files || /\/assets\/emojis\/noto\/emoji_u1f(525|680)\.png$/.test(norm(e.path)) }))
   on('fs.read', ($, e) => {
     w.reads++
     const text = w.files[norm(e.path)]
@@ -56,6 +57,7 @@ const world = (on: On, opts: WorldOptions = {}): World => {
     w.writes.push({ path: norm(e.path), text: e.text })
     return { value: undefined }
   })
+  on('fs.copy', ($, e: any) => { w.files[norm(e.to)] = 'image'; return { value: undefined } })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('command.register', ($, e) => {
     if (opts.refuseRegister) throw new Error(`"/${e.name}" refused: it is a built-in`)
@@ -443,14 +445,19 @@ describe('turn-end notification', () => {
   const unb64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)))
   // What the toast argv looks like once the engine's fs has normalized the script path.
   const runsFor = (w: World) => w.runs.map(a => a.map((x, i) => (i === 8 ? norm(x) : x)))
+  const ICONS = `${HOME}/.claude/theme-hud/icons`
+  const IDENTITY_PATH = `${HOME}/.claude/theme-hud/notify.json`
+  const FIRE = { ...DEFAULT_IDENTITY, icon: `${ICONS}/emoji_u1f525.png` }
 
   test('text and title go in as base64 argv to -File, never inside a script', () => {
     const tricky = '-Foo:bar "hi" \\ & $(calc); 🎅 Ông già Noel'
-    const argv = toastArgv('C:\\Windows', 'C:\\h\\toast.ps1', tricky)
+    const argv = toastArgv('C:\\Windows', 'C:\\h\\toast.ps1', tricky, { name: 'Tèo', title: 'Claude Code', icon: 'C:\\a.png' })
     expect(argv.slice(0, 9)).toEqual([PS, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', 'C:\\h\\toast.ps1'])
-    expect(argv).toHaveLength(11)
+    expect(argv).toHaveLength(13)
     expect(unb64(argv[9]!)).toBe(tricky)
     expect(unb64(argv[10]!)).toBe('Claude Code')
+    expect(unb64(argv[11]!)).toBe('Tèo')
+    expect(unb64(argv[12]!)).toBe('C:\\a.png')
     for (const a of argv.slice(9)) expect(a).toMatch(/^[A-Za-z0-9+/]*={0,2}$/)
     expect(TOAST_SCRIPT).not.toContain(tricky)
     expect(TOAST_SCRIPT).toContain('*> $null')
@@ -463,7 +470,7 @@ describe('turn-end notification', () => {
     await $.turn.complete(TURN)
     await $.turn.complete(TURN)
     await w.clock.settle()
-    expect(runsFor(w)).toEqual([toastArgv(SYSROOT, TOAST_PATH, themeAt(0).notify)])
+    expect(runsFor(w)).toEqual([toastArgv(SYSROOT, TOAST_PATH, themeAt(0).notify, FIRE)])
     expect(w.files[TOAST_PATH]).toBe(TOAST_SCRIPT)
     await $.turn.complete({ ...TURN, turnId: 't2', agentId: 'sub-1' })
     await $.turn.complete({ ...TURN, turnId: 't3', reason: 'aborted', isAborted: true })
@@ -475,6 +482,45 @@ describe('turn-end notification', () => {
     await w.clock.settle()
     expect(w.runs).toHaveLength(2)
     expect(w.toasts).toEqual([])
+  })
+
+  test('name, title and icon: saved, listed, used by the next toast, reset', async ($, on) => {
+    const w = world(on, { files: { 'x': '' } })
+    await start($)
+    expect((await theme($, 'notify')).text).toContain('Trùm Đốt Token')
+    expect((await theme($, 'notify name Thợ Gõ Thuê')).text).toContain('Đã đổi name')
+    await theme($, 'notify title Xong nha sếp')
+    await theme($, 'notify icon 🚀')
+    expect(JSON.parse(w.files[IDENTITY_PATH]!)).toEqual({ name: 'Thợ Gõ Thuê', title: 'Xong nha sếp', icon: '🚀' })
+    expect((await theme($, 'notify test')).text).toContain('Đã gửi')
+    expect(runsFor(w)[0]!.slice(10).map(unb64)).toEqual(['Xong nha sếp', 'Thợ Gõ Thuê', `${ICONS}/emoji_u1f680.png`])
+    await theme($, 'notify reset')
+    await theme($, 'notify test')
+    expect(runsFor(w)[1]!.slice(10).map(unb64)).toEqual([FIRE.title, FIRE.name, FIRE.icon])
+  })
+
+  test('an image file as icon; when it is gone the default icon is used', async ($, on) => {
+    const w = world(on, { files: { '/anh/logo.png': '' } })
+    await start($)
+    expect((await theme($, 'notify icon "C:\\anh\\logo.png"')).text).toContain('Đã đổi icon')
+    await theme($, 'notify test')
+    expect(unb64(w.runs[0]![12]!)).toBe('C:\\anh\\logo.png')
+    delete w.files['/anh/logo.png']
+    await theme($, 'notify test')
+    expect(unb64(w.runs[1]![12]!)).toBe(FIRE.icon)
+  })
+
+  test('a bad value or command saves nothing; a failed toast is said', async ($, on) => {
+    const w = world(on, { toastExit: 1 })
+    await start($)
+    for (const bad of ['icon abc', 'icon 🫠', 'icon C:\\khong\\co.png', 'name', `name ${'x'.repeat(61)}`, 'nope']) await theme($, `notify ${bad}`)
+    expect(w.files[IDENTITY_PATH]).toBeUndefined()
+    expect((await theme($, 'notify test')).text).toContain('bị lỗi')
+  })
+
+  test('a damaged file gives the defaults, value by value', () => {
+    for (const bad of ['', '{', 'null', '3']) expect(parseIdentity(bad)).toEqual(DEFAULT_IDENTITY)
+    expect(parseIdentity('{"name":"A\\nB","title":5,"icon":" "}')).toEqual({ ...DEFAULT_IDENTITY, name: 'A B' })
   })
 
   test('a turn under 30 s raises no toast', async ($, on) => {

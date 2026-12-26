@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import { setUpMinttyEmojis } from './mintty'
+import { notify, notifyCommand } from './notify'
 import { animate } from './rainbow'
 import { addSample, calibrate, liveSpeed, measuredSpeed, speedText } from './speed'
 import type { Sample } from './speed'
@@ -23,47 +24,6 @@ const MIN_TOAST_TURN_MS = 30_000
 const BEAT_MS = 250
 const PERIOD_MS = THEME_SECS * 1000
 const MAX_FROZEN = 500
-
-// Windows toast through Windows PowerShell 5.1 (WinRT ToastNotificationManager,
-// PowerShell's own AppUserModelID, gone after 6 s). The script is this fixed
-// text, written to ~/.claude/theme-hud/toast.ps1 and run with -File; text and
-// title go in as argv, base64 UTF-8, never spliced into a command: PowerShell
-// splits a `-name:value` argument even under -File, and base64 cannot start
-// with `-`. Everything the script prints goes to $null; it exits 1 on failure.
-const NOTIFY_TITLE = 'Claude Code'
-const TOAST_FILE = '/.claude/theme-hud/toast.ps1'
-export const TOAST_SCRIPT = [
-  '# theme-hud: Windows toast. Text and title arrive as base64 UTF-8 argv, never as code.',
-  'try {',
-  '  & {',
-  "    $ErrorActionPreference = 'Stop'",
-  '    $u = [Text.Encoding]::UTF8',
-  '    $text = $u.GetString([Convert]::FromBase64String($args[0]))',
-  '    $title = $u.GetString([Convert]::FromBase64String($args[1]))',
-  '    $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]',
-  '    $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)',
-  "    $nodes = $xml.GetElementsByTagName('text')",
-  '    $null = $nodes.Item(0).AppendChild($xml.CreateTextNode($title))',
-  '    $null = $nodes.Item(1).AppendChild($xml.CreateTextNode($text))',
-  '    $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)',
-  '    $toast.ExpirationTime = [DateTimeOffset]::Now.AddSeconds(6)',
-  "    $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe'",
-  '    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show($toast)',
-  '  } @args *> $null',
-  '} catch { exit 1 }',
-  '',
-].join('\r\n')
-const b64 = (s: string) => {
-  const bytes = new TextEncoder().encode(s)
-  let bin = ''
-  for (const b of bytes) bin += String.fromCharCode(b)
-  return btoa(bin)
-}
-export const toastArgv = (systemRoot: string, script: string, text: string): string[] => [
-  systemRoot + '\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
-  '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
-  '-File', script, b64(text), b64(NOTIFY_TITLE),
-]
 
 // The theme on screen. Only the sites that show "the current theme"
 // (PromptHint, SessionMode) read this atom, so writing it redraws exactly
@@ -126,19 +86,6 @@ async function homeDir($: EngineInterface) {
   const home = (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
   if (!home) throw new Error('HOME/USERPROFILE chưa đặt')
   return home
-}
-
-// The script file is (re)written once per module load, so it always matches
-// TOAST_SCRIPT. One try, no retry: a timeout may already have shown the toast.
-let toastWritten = false
-async function notify($: EngineInterface, text: string) {
-  const script = (await homeDir($)) + TOAST_FILE
-  if (!toastWritten) {
-    await $.fs.write(script, TOAST_SCRIPT)
-    toastWritten = true
-  }
-  const root = (await $.env.get('SystemRoot')) || 'C:\\Windows'
-  await $.process.run(toastArgv(root, script, text), { timeoutMs: 10000 })
 }
 
 async function pinPath($: EngineInterface) {
@@ -236,7 +183,7 @@ export const register: Register = on => {
       await $.command.register({
         name: COMMAND,
         description: 'Liệt kê / ghim chủ đề theme-hud',
-        argumentHint: '[tên|số|auto|style accent|rainbow]',
+        argumentHint: '[tên|số|auto|style accent|rainbow|notify]',
       })
     } catch {
       // a refused name must not cost the session its themes
@@ -255,12 +202,16 @@ export const register: Register = on => {
           ),
           `Dùng: /${COMMAND} <tên|số> để ghim · /${COMMAND} auto để xoay lại`,
           `Màu: ${style} · /${COMMAND} style <${STYLES.join('|')}> để đổi`,
+          `Thông báo Windows: /${COMMAND} notify để đổi tên, tiêu đề, icon`,
         ].join('\n'),
       }
     }
 
     const styleArg = /^style(?:\s+(.*))?$/i.exec(arg)
     if (styleArg) return { text: await setStyle($, styleArg[1] ?? '') }
+
+    const notifyArg = /^notify(?:\s+([\s\S]*))?$/i.exec(arg)
+    if (notifyArg) return { text: await notifyCommand($, await homeDir($), notifyArg[1] ?? '') }
 
     const wanted = arg.toLowerCase() === 'auto' ? null : parseTheme(arg)
     if (wanted === undefined) return { text: `Không có chủ đề "${arg}". Gõ /${COMMAND} để xem danh sách.` }
@@ -413,7 +364,7 @@ export const register: Register = on => {
     }
     if (e.agentId === undefined && e.reason === 'answer' && e.durationMs >= MIN_TOAST_TURN_MS && e.turnId !== notifiedTurn) {
       notifiedTurn = e.turnId
-      void notify($, themeAt(current).notify).catch(() => undefined)
+      void homeDir($).then(home => notify($, home, themeAt(current).notify)).catch(() => undefined)
     }
     return done
   })

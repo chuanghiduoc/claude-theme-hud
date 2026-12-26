@@ -1,0 +1,184 @@
+import type { EngineInterface } from 'claude-code'
+
+import { imageName } from './mintty'
+
+// The Windows notification at the end of a turn, and the name, title and icon that the
+// person gives it with `/theme-hud notify`.
+//
+// Windows shows a toast under a registered app identity (AppUserModelID). The script
+// registers one for this mod in HKCU, so the toast has its own name and icon. When that
+// fails there is no toast: one under PowerShell's identity looks like another program's.
+//
+// The script is this fixed text, written to ~/.claude/theme-hud/toast.ps1 and run with
+// -File; every value goes in as argv, base64 UTF-8, never spliced into a command:
+// PowerShell splits a `-name:value` argument even under -File, and base64 cannot start
+// with `-`. Everything the script prints goes to $null; it exits 1 on failure.
+
+export type Identity = {
+  /** The app name above the notification. */
+  name: string
+  /** The bold first line. */
+  title: string
+  /** An emoji, or the absolute path of an image. */
+  icon: string
+}
+
+export const DEFAULT_IDENTITY: Identity = { name: 'Trùm Đốt Token', title: 'Claude Code', icon: '🔥' }
+
+const DIR = '/.claude/theme-hud'
+const TOAST_FILE = `${DIR}/toast.ps1`
+const IDENTITY_FILE = `${DIR}/notify.json`
+const ICON_DIR = `${DIR}/icons/`
+const MAX_TEXT = 60
+const RUN_TIMEOUT_MS = 10_000
+const SAMPLE_TEXT = '🔔 Thử thông báo: nhìn ngầu chưa?'
+const USAGE = [
+  'Dùng: /theme-hud notify name <tên> · title <tiêu đề> · icon <emoji | đường dẫn ảnh>',
+  '/theme-hud notify test để xem thử · /theme-hud notify reset để về mặc định',
+].join('\n')
+
+export const TOAST_SCRIPT = [
+  '# theme-hud: Windows toast. Every value arrives as base64 UTF-8 argv, never as code.',
+  'try {',
+  '  & {',
+  "    $ErrorActionPreference = 'Stop'",
+  '    $u = [Text.Encoding]::UTF8',
+  '    $text = $u.GetString([Convert]::FromBase64String($args[0]))',
+  '    $title = $u.GetString([Convert]::FromBase64String($args[1]))',
+  "    $app = 'ThemeHud.Notify'",
+  '    # An older session of the mod sends two values: the identity stays as it is.',
+  '    if ($args.Count -ge 4) {',
+  '      $key = "HKCU:\\Software\\Classes\\AppUserModelId\\$app"',
+  '      if (-not (Test-Path $key)) { $null = New-Item -Path $key -Force }',
+  '      Set-ItemProperty -Path $key -Name DisplayName -Value $u.GetString([Convert]::FromBase64String($args[2]))',
+  "      Set-ItemProperty -Path $key -Name IconUri -Value $u.GetString([Convert]::FromBase64String($args[3])).Replace('/', '\\')",
+  '    }',
+  '    $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]',
+  '    $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)',
+  "    $nodes = $xml.GetElementsByTagName('text')",
+  '    $null = $nodes.Item(0).AppendChild($xml.CreateTextNode($title))',
+  '    $null = $nodes.Item(1).AppendChild($xml.CreateTextNode($text))',
+  '    $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)',
+  '    $toast.ExpirationTime = [DateTimeOffset]::Now.AddSeconds(6)',
+  '    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show($toast)',
+  '  } @args *> $null',
+  '} catch { exit 1 }',
+  '',
+].join('\r\n')
+
+const b64 = (s: string) => {
+  let bin = ''
+  for (const byte of new TextEncoder().encode(s)) bin += String.fromCharCode(byte)
+  return btoa(bin)
+}
+
+/** `identity.icon` is an image path here. */
+export const toastArgv = (systemRoot: string, script: string, text: string, identity: Identity): string[] => [
+  systemRoot + '\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+  '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
+  '-File', script, b64(text), b64(identity.title), b64(identity.name), b64(identity.icon),
+]
+
+const isImagePath = (icon: string) => /^[A-Za-z]:[\\/].+\.(png|jpe?g|ico)$/i.test(icon)
+/** The emoji with no U+FE0F, when it is one code point; Noto names those images by it. */
+const singleEmoji = (icon: string): string | undefined => {
+  const chars = Array.from(icon.replace(/\uFE0F/g, ''))
+  return chars.length === 1 && /\p{Extended_Pictographic}/u.test(chars[0] ?? '') ? chars[0] : undefined
+}
+const cleanText = (text: string) => text.replace(/\p{Cc}/gu, ' ').trim()
+
+/** The saved identity; a value that is missing or not text is the default one. */
+export const parseIdentity = (json: string): Identity => {
+  let saved: unknown
+  try {
+    saved = JSON.parse(json)
+  } catch {
+    return DEFAULT_IDENTITY
+  }
+  if (typeof saved !== 'object' || saved === null) return DEFAULT_IDENTITY
+  const values = saved as Record<string, unknown>
+  const text = (key: keyof Identity) => {
+    const value = values[key]
+    return typeof value === 'string' && cleanText(value) !== '' ? cleanText(value) : DEFAULT_IDENTITY[key]
+  }
+  return { name: text('name'), title: text('title'), icon: text('icon') }
+}
+
+async function readIdentity($: EngineInterface, home: string): Promise<Identity> {
+  if (!(await $.fs.exists(home + IDENTITY_FILE))) return DEFAULT_IDENTITY
+  return parseIdentity(await $.fs.read(home + IDENTITY_FILE))
+}
+
+/** The image of an icon, or undefined. An emoji's image is copied out of the plugin, whose folder changes at each update. */
+async function iconImage($: EngineInterface, home: string, icon: string): Promise<string | undefined> {
+  if (isImagePath(icon)) return (await $.fs.exists(icon)) ? icon : undefined
+  const emoji = singleEmoji(icon)
+  if (emoji === undefined) return undefined
+  const image = imageName(emoji)
+  const to = home + ICON_DIR + image
+  if (await $.fs.exists(to)) return to
+  // The person's own Noto set, when there is one, has every emoji.
+  for (const dir of [`${$.plugin.root}/assets/emojis/noto/`, `${home}/.config/mintty/emojis/noto/`]) {
+    if (!(await $.fs.exists(dir + image))) continue
+    await $.fs.copy(dir + image, to)
+    return to
+  }
+  return undefined
+}
+
+// The script file is (re)written once per module load, so it always matches
+// TOAST_SCRIPT. One try, no retry: a timeout may already have shown the toast.
+let isScriptWritten = false
+export async function notify($: EngineInterface, home: string, text: string): Promise<void> {
+  const script = home + TOAST_FILE
+  if (!isScriptWritten) {
+    await $.fs.write(script, TOAST_SCRIPT)
+    isScriptWritten = true
+  }
+  const identity = await readIdentity($, home)
+  const icon = (await iconImage($, home, identity.icon)) ?? (await iconImage($, home, DEFAULT_IDENTITY.icon)) ?? ''
+  const root = (await $.env.get('SystemRoot')) || 'C:\\Windows'
+  const { exitCode } = await $.process.run(toastArgv(root, script, text, { ...identity, icon }), { timeoutMs: RUN_TIMEOUT_MS })
+  if (exitCode !== 0) throw new Error(`toast.ps1 thoát với mã ${exitCode}`)
+}
+
+async function change($: EngineInterface, home: string, key: keyof Identity, raw: string): Promise<string> {
+  const value = cleanText(raw).replace(/^"(.*)"$/, '$1')
+  if (value === '') return USAGE
+  if (key === 'icon') {
+    if ((await iconImage($, home, value)) === undefined) {
+      return `Không dùng được icon "${value}". Icon là một emoji có trong các chủ đề, hoặc đường dẫn đầy đủ tới file .png, .jpg, .ico (ví dụ C:\\anh\\logo.png).`
+    }
+  } else if (Array.from(value).length > MAX_TEXT) return `Dài quá, tối đa ${MAX_TEXT} ký tự.`
+  await $.fs.write(home + IDENTITY_FILE, JSON.stringify({ ...(await readIdentity($, home)), [key]: value }, null, 2))
+  return `Đã đổi ${key} của thông báo: ${value}. Xem thử: /theme-hud notify test`
+}
+
+/** Answer `/theme-hud notify <args>`. */
+export async function notifyCommand($: EngineInterface, home: string, args: string): Promise<string> {
+  const [, action = '', value = ''] = /^(\S*)\s*([\s\S]*)$/.exec(args.trim()) ?? []
+  try {
+    switch (action.toLowerCase()) {
+      case '': {
+        const { name, title, icon } = await readIdentity($, home)
+        return `Thông báo Windows: tên "${name}" · tiêu đề "${title}" · icon ${icon}\n${USAGE}`
+      }
+      case 'name':
+        return await change($, home, 'name', value)
+      case 'title':
+        return await change($, home, 'title', value)
+      case 'icon':
+        return await change($, home, 'icon', value)
+      case 'reset':
+        await $.fs.write(home + IDENTITY_FILE, JSON.stringify(DEFAULT_IDENTITY, null, 2))
+        return `Đã về mặc định: ${DEFAULT_IDENTITY.icon} ${DEFAULT_IDENTITY.name}.`
+      case 'test':
+        await notify($, home, SAMPLE_TEXT)
+        return 'Đã gửi thông báo thử. Không thấy thì kiểm tra chế độ Không làm phiền của Windows.'
+      default:
+        return `Không có lệnh "${action}".\n${USAGE}`
+    }
+  } catch (err) {
+    return `Thông báo Windows bị lỗi: ${String(err)}`
+  }
+}
