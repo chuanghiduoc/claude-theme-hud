@@ -38,7 +38,7 @@ const IDENTITY_FILE = `${DIR}/notify.json`
 const ICON_DIR = `${DIR}/icons/`
 const MAX_TEXT = 60
 const RUN_TIMEOUT_MS = 10_000
-// The card's process ends when the card closes, about 9 s after its start.
+// Up to 8 s of waiting for the end of Do Not Disturb, then about 9 s of card.
 const CARD_TIMEOUT_MS = 25_000
 const USAGE = [
   'Dùng: /theme-hud notify name <tên> · title <tiêu đề> · icon <emoji | đường dẫn ảnh>',
@@ -68,7 +68,9 @@ export const TOAST_SCRIPT = [
   '    $null = $nodes.Item(0).AppendChild($xml.CreateTextNode($title))',
   '    $null = $nodes.Item(1).AppendChild($xml.CreateTextNode($text))',
   '    $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)',
-  '    $toast.ExpirationTime = [DateTimeOffset]::Now.AddSeconds(6)',
+  '    # Until then the toast stays in the notification center.',
+  '    $toast.ExpirationTime = [DateTimeOffset]::Now.AddHours(12)',
+  "    if ($args.Count -ge 5) { $toast.SuppressPopup = $u.GetString([Convert]::FromBase64String($args[4])) -eq 'quiet' }",
   '    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show($toast)',
   '  } @args *> $null',
   '} catch { exit 1 }',
@@ -87,9 +89,12 @@ const scriptArgv = (systemRoot: string, script: string, values: readonly string[
   '-File', script, ...values.map(b64),
 ]
 
+/** `quiet`: only in the notification center, with no pop-up. */
+type ToastDisplay = 'popup' | 'quiet'
+
 /** `identity.icon` is an image path here. */
-export const toastArgv = (systemRoot: string, script: string, text: string, identity: Omit<Identity, 'style'>): string[] =>
-  scriptArgv(systemRoot, script, [text, identity.title, identity.name, identity.icon])
+export const toastArgv = (systemRoot: string, script: string, text: string, identity: Omit<Identity, 'style'>, display: ToastDisplay = 'popup'): string[] =>
+  scriptArgv(systemRoot, script, [text, identity.title, identity.name, identity.icon, display])
 
 const isImagePath = (icon: string) => /^[A-Za-z]:[\\/].+\.(png|jpe?g|ico)$/i.test(icon)
 /** The emoji with no U+FE0F, when it is one code point; Noto names those images by it. */
@@ -142,28 +147,34 @@ async function iconImage($: EngineInterface, home: string, icon: string): Promis
 // The script file is (re)written once per module load, so it always matches
 // TOAST_SCRIPT. One try, no retry: a timeout may already have shown the toast.
 let isScriptWritten = false
-async function showToast($: EngineInterface, home: string, root: string, text: string, identity: Identity): Promise<void> {
+async function showToast($: EngineInterface, home: string, text: string, identity: Identity, display: ToastDisplay): Promise<void> {
+  const root = await systemRoot($)
   const script = home + TOAST_FILE
   if (!isScriptWritten) {
     await $.fs.write(script, TOAST_SCRIPT)
     isScriptWritten = true
   }
-  const { exitCode } = await $.process.run(toastArgv(root, script, text, identity), { timeoutMs: RUN_TIMEOUT_MS })
+  const { exitCode } = await $.process.run(toastArgv(root, script, text, identity, display), { timeoutMs: RUN_TIMEOUT_MS })
   if (exitCode !== 0) throw new Error(`toast.ps1 thoát với mã ${exitCode}`)
+}
+
+async function systemRoot($: EngineInterface): Promise<string> {
+  return (await $.env.get('SystemRoot')) || 'C:\\Windows'
 }
 
 export async function notify($: EngineInterface, home: string, finish: Finish): Promise<void> {
   const saved = await readIdentity($, home)
   const icon = (await iconImage($, home, saved.icon)) ?? (await iconImage($, home, DEFAULT_IDENTITY.icon)) ?? ''
   const identity = { ...saved, icon }
-  const root = (await $.env.get('SystemRoot')) || 'C:\\Windows'
+  let display: ToastDisplay = 'popup'
   if (identity.style === 'card') {
     const card = JSON.stringify(cardData($.plugin.root, identity, finish))
-    const { exitCode } = await $.process.run(scriptArgv(root, `${$.plugin.root}/scripts/card.ps1`, [card]), { timeoutMs: CARD_TIMEOUT_MS })
+    const { exitCode } = await $.process.run(scriptArgv(await systemRoot($), `${$.plugin.root}/scripts/card.ps1`, [card]), { timeoutMs: CARD_TIMEOUT_MS })
     // Any other code means that no card was shown (Do Not Disturb, or an error).
-    if (exitCode === 0) return
+    // After a card, the toast only keeps a record in the notification center.
+    if (exitCode === 0) display = 'quiet'
   }
-  await showToast($, home, root, finish.theme.notify, identity)
+  await showToast($, home, finish.theme.notify, identity, display)
 }
 
 async function change($: EngineInterface, home: string, key: keyof Identity, raw: string): Promise<string> {

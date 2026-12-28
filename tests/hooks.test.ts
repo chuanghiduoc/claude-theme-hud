@@ -162,6 +162,22 @@ describe('/theme-hud command and the pin file', () => {
     expect(w.writes).toHaveLength(1)
   })
 
+  test('layout: saved, used by the status line, reset', async ($, on) => {
+    const w = world(on)
+    on('session.usage', () => ({ value: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] } }))
+    on('session.model', () => ({ value: 'claude-opus-5-6' }))
+    on('session.cwd', () => ({ value: '/work/my-app' }))
+    on('vcs.detect', () => null)
+    await start($)
+    await w.clock.settle()
+    expect((await theme($, 'layout cache / folder')).text).toBe('Đã đổi bố cục: cache / folder')
+    expect(w.files[`${HOME}/.claude/theme-hud/layout`]).toBe('cache / folder')
+    await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'StatusLine', props: { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 140 } })
+    expect(String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')).toBe('cache --\nmy-app')
+    expect((await theme($, 'layout nope')).text).toContain('Không có thành phần')
+    expect((await theme($, 'layout reset')).text).toContain('model effort')
+  })
+
   test('a failed write reports it and keeps the theme', async ($, on) => {
     const w = world(on, { failWrite: true })
     await start($)
@@ -229,9 +245,9 @@ describe('the 10 s tick (mocked clock)', () => {
     await mode($)
     const reads = w.reads
     await w.clock.advance(1_000)
-    expect(w.reads).toBe(reads + 2) // the pin and the style
+    expect(w.reads).toBe(reads + 3) // the pin, the style and the layout
     await w.clock.advance(10_000)
-    expect(w.reads).toBe(reads + 4)
+    expect(w.reads).toBe(reads + 6)
   })
 
   test('the tick picks up a pin written by another session', async ($, on) => {
@@ -401,7 +417,7 @@ describe('output speed on the status line', () => {
       yield { kind: 'text', index: 0, text: 'x'.repeat(400) }
       await w.clock.advance(1000)
       yield { kind: 'text', index: 0, text: '' }
-      return { turnId: e.turnId, index: e.index, answer: 'x', toolUses: [], stopReason: 'end_turn', usage: { input_tokens: 1, output_tokens: 120, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, model: 'm' } }
+      return { turnId: e.turnId, index: e.index, answer: 'x', toolUses: [], stopReason: 'end_turn', usage: { input_tokens: 1, output_tokens: 120, cache_read_input_tokens: 3, cache_creation_input_tokens: 0, model: 'm' } }
     })
     await start($)
     await w.clock.settle()
@@ -415,6 +431,7 @@ describe('output speed on the status line', () => {
     expect(live.at(-1)).toMatch(/\| ~\d+ tok\/s\n/)
     await ui.redraw({ ...props, isWorking: false })
     expect(shown()).toContain('| 60 tok/s\n')
+    expect(shown()).toContain('| cache 75%')
   })
 })
 
@@ -455,11 +472,12 @@ describe('turn-end notification', () => {
     const tricky = '-Foo:bar "hi" \\ & $(calc); 🎅 Ông già Noel'
     const argv = toastArgv('C:\\Windows', 'C:\\h\\toast.ps1', tricky, { name: 'Tèo', title: 'Claude Code', icon: 'C:\\a.png' })
     expect(argv.slice(0, 9)).toEqual([PS, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', 'C:\\h\\toast.ps1'])
-    expect(argv).toHaveLength(13)
+    expect(argv).toHaveLength(14)
     expect(unb64(argv[9]!)).toBe(tricky)
     expect(unb64(argv[10]!)).toBe('Claude Code')
     expect(unb64(argv[11]!)).toBe('Tèo')
     expect(unb64(argv[12]!)).toBe('C:\\a.png')
+    expect(unb64(argv[13]!)).toBe('popup')
     for (const a of argv.slice(9)) expect(a).toMatch(/^[A-Za-z0-9+/]*={0,2}$/)
     expect(TOAST_SCRIPT).not.toContain(tricky)
     expect(TOAST_SCRIPT).toContain('*> $null')
@@ -495,11 +513,11 @@ describe('turn-end notification', () => {
     await theme($, 'notify icon 🚀')
     expect(JSON.parse(w.files[IDENTITY_PATH]!)).toEqual({ name: 'Thợ Gõ Thuê', title: 'Xong nha sếp', icon: '🚀', style: 'windows' })
     expect((await theme($, 'notify test')).text).toContain('Đã gửi')
-    expect(runsFor(w)[0]!.slice(10).map(unb64)).toEqual(['Xong nha sếp', 'Thợ Gõ Thuê', `${ICONS}/emoji_u1f680.png`])
+    expect(runsFor(w)[0]!.slice(10, 13).map(unb64)).toEqual(['Xong nha sếp', 'Thợ Gõ Thuê', `${ICONS}/emoji_u1f680.png`])
     await theme($, 'notify reset')
     await theme($, 'notify style windows')
     await theme($, 'notify test')
-    expect(runsFor(w)[1]!.slice(10).map(unb64)).toEqual([FIRE.title, FIRE.name, FIRE.icon])
+    expect(runsFor(w)[1]!.slice(10, 13).map(unb64)).toEqual([FIRE.title, FIRE.name, FIRE.icon])
   })
 
   test('an image file as icon; when it is gone the default icon is used', async ($, on) => {
@@ -545,13 +563,14 @@ describe('turn-end notification', () => {
     })
   }
 
-  test('the card is the default: one JSON value to card.ps1, and no toast after it', async ($, on) => {
+  test('the card is the default: one JSON value to card.ps1, then a quiet toast for the notification center', async ($, on) => {
     const w = world(on)
     await start($)
     await theme($, 'noel')
     await $.turn.complete(TURN)
     await w.clock.settle()
-    expect(w.runs).toHaveLength(1)
+    expect(w.runs).toHaveLength(2)
+    expect(runsFor(w)[1]).toEqual(toastArgv(SYSROOT, TOAST_PATH, themeAt(0).notify, FIRE, 'quiet'))
     const argv = w.runs[0]!
     expect(argv[8]).toMatch(/[\\/]scripts[\\/]card\.ps1$/)
     expect(argv).toHaveLength(10)

@@ -1,5 +1,6 @@
 import type { SessionUsage } from 'claude-code'
 
+import type { Layout, Part } from './layout'
 import type { Theme } from './themes'
 
 // The text of the status line. It holds no time-dependent color: rainbow.ts paints it.
@@ -12,7 +13,7 @@ export type Figures = {
   effort?: string
   /** Output speed, as speed.ts writes it. */
   speed?: string
-  /** Share of the last turn's input that the prompt cache served, 0 to 1. */
+  /** Share of the last response's input that the prompt cache served, 0 to 1. */
   cacheHit?: number
 }
 
@@ -58,27 +59,38 @@ const bar = (label: string, pct: number, cells: number): string => {
   return `${label} ${'━'.repeat(filled)}${paint(TRACK, '─'.repeat(cells - filled))} ${pct >= DANGER_PCT ? paint(RED, figure) : figure}`
 }
 
-export const statusText = (figures: Figures, theme: Theme, nowMs: number, columns: number): string => {
-  const { usage, model, folder, branch, effort, speed, cacheHit } = figures
+/** "cache 97% · 58m": the share read from the cache, and the time until it expires. */
+const cacheText = (cacheHit: number | undefined, cache: SessionUsage['promptCache'], nowMs: number): string => {
+  const left = (cache?.expiresAt ?? 0) - nowMs
+  if (cache && left <= 0) return 'cache nguội'
+  const figures = [
+    cacheHit === undefined ? undefined : `${Math.round(cacheHit * 100)}%`,
+    cache && (left < 60_000 ? `${Math.ceil(left / 1000)}s` : duration(left)),
+  ].filter(Boolean)
+  return `cache ${figures.join(' · ') || '--'}`
+}
+
+/** What the row is drawn on. */
+export type Screen = { nowMs: number; columns: number; layout: Layout }
+
+export const statusText = (figures: Figures, theme: Theme, { nowMs, columns, layout }: Screen): string => {
+  const { usage } = figures
   const [modelIcon, contextIcon, sessionIcon, weekIcon] = theme.icons
   const cells = columns >= WIDE_COLUMNS ? WIDE_BAR : NARROW_BAR
   const session = usage.rateLimits.find(limit => limit.kind === 'five_hour')
   const week = usage.rateLimits.find(limit => limit.kind === 'seven_day')
-  return [
-    row([
-      `${modelIcon} ${modelName(model)}`,
-      effort,
-      folder,
-      branch,
-      usage.cost && `$${usage.cost.usd.toFixed(2)}`,
-      duration(nowMs - usage.startedAt),
-      speed,
-    ]),
-    row([
-      bar(`${contextIcon} Context`, usage.context.percent ?? 0, cells),
-      session && `${bar(`${sessionIcon} Session`, session.percentUsed, cells)}${session.resetsAt ? ` ${duration(Date.parse(session.resetsAt) - nowMs)}` : ''}`,
-      week && `${bar(`${weekIcon} Weekly`, week.percentUsed, cells)}${week.resetsAt ? ` ${resetDay(week.resetsAt)}` : ''}`,
-      cacheHit === undefined ? undefined : `cache ${Math.round(cacheHit * 100)}%`,
-    ]),
-  ].join('\n')
+  const texts: Record<Part, string | undefined> = {
+    model: `${modelIcon} ${modelName(figures.model)}`,
+    effort: figures.effort,
+    folder: figures.folder,
+    branch: figures.branch,
+    cost: usage.cost && `$${usage.cost.usd.toFixed(2)}`,
+    time: duration(nowMs - usage.startedAt),
+    speed: figures.speed,
+    context: bar(`${contextIcon} Context`, usage.context.percent ?? 0, cells),
+    session: session && `${bar(`${sessionIcon} Session`, session.percentUsed, cells)}${session.resetsAt ? ` ${duration(Date.parse(session.resetsAt) - nowMs)}` : ''}`,
+    week: week && `${bar(`${weekIcon} Weekly`, week.percentUsed, cells)}${week.resetsAt ? ` ${resetDay(week.resetsAt)}` : ''}`,
+    cache: cacheText(figures.cacheHit, usage.promptCache, nowMs),
+  }
+  return layout.map(parts => row(parts.map(part => texts[part]))).filter(Boolean).join('\n')
 }

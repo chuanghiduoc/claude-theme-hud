@@ -8,14 +8,88 @@ try {
   $ErrorActionPreference = 'Stop'
   $data = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($args[0])) | ConvertFrom-Json
 
+  Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
+  # Compiled, because PowerShell is slow enough on the drawing thread to drop frames.
+  Add-Type -ReferencedAssemblies PresentationCore, WindowsBase -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows;
+using System.Windows.Media.Animation;
+// Animations made before the card shows, then started together in one frame.
+public class ThemeHudMotion {
+  readonly List<Action> starts = new List<Action>();
+  public void Add(IAnimatable target, DependencyProperty property, AnimationTimeline animation) {
+    animation.Freeze();
+    starts.Add(() => target.BeginAnimation(property, animation));
+  }
+  public void Start() { foreach (var start in starts) start(); }
+}
+public static class ThemeHudDesktop {
+  [StructLayout(LayoutKind.Sequential)] public struct Box { public int Left, Top, Right, Bottom; }
+  delegate bool Visit(IntPtr window, IntPtr data);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Visit visit, IntPtr data);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Box box);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr window, int index);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int key, out int value, int size);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
+  const int ExStyle = -20, Topmost = 0x8, ClickThrough = 0x20, Cloaked = 14;
+  // Pop-ups of other programs: small, visible, always-on-top windows.
+  static List<Box> Popups(string ownTitle, int maxWidth, int maxHeight) {
+    var found = new List<Box>();
+    EnumWindows((window, data) => {
+      int style = GetWindowLong(window, ExStyle), cloaked;
+      Box box;
+      if (!IsWindowVisible(window) || (style & Topmost) == 0 || (style & ClickThrough) != 0) return true;
+      if (DwmGetWindowAttribute(window, Cloaked, out cloaked, 4) == 0 && cloaked != 0) return true;
+      if (!GetWindowRect(window, out box)) return true;
+      int width = box.Right - box.Left, height = box.Bottom - box.Top;
+      if (width < 40 || height < 30 || width > maxWidth || height > maxHeight) return true;
+      var title = new StringBuilder(64);
+      GetWindowText(window, title, title.Capacity);
+      if (title.ToString() != ownTitle) found.Add(box);
+      return true;
+    }, IntPtr.Zero);
+    return found;
+  }
+  // How far to raise the stack, in pixels, so that its lowest card (from low to high
+  // above the bottom of the area) is above the pop-ups in that corner.
+  public static double Lift(string ownTitle, Box area, double left, double low, double high) {
+    var boxes = Popups(ownTitle, (area.Right - area.Left) / 2, (area.Bottom - area.Top) / 2);
+    boxes.Sort((a, b) => b.Bottom.CompareTo(a.Bottom));
+    double lift = 0;
+    foreach (var box in boxes) {
+      if (box.Right <= left || box.Left >= area.Right || box.Top >= area.Bottom || box.Bottom <= area.Top) continue;
+      double bottom = area.Bottom - lift;
+      if (box.Bottom > bottom - high && box.Top < bottom - low) lift = area.Bottom - box.Top - low / 2;
+    }
+    return Math.Max(0, lift);
+  }
+}
+'@
+
   # In Do Not Disturb (also set by Windows for games and full-screen apps), a Windows
   # toast goes silently to the notification center. A card would cover the screen.
+  # A screen snip also sets it, for a moment: wait for that to end.
   $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
-  $mode = $null
-  try { $mode = [Windows.UI.Notifications.ToastNotificationManager]::GetDefault().NotificationMode } catch { $mode = $null }
-  if ($null -ne $mode -and [int]$mode -ne 0) { exit 2 }
-
-  Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+  function Test-Quiet {
+    $mode = $null
+    try { $mode = [Windows.UI.Notifications.ToastNotificationManager]::GetDefault().NotificationMode } catch { $mode = $null }
+    if ($null -ne $mode) { return [int]$mode -ne 0 }
+    # Windows 10 has no NotificationMode. 5 = notifications are accepted.
+    $state = 5
+    $null = [ThemeHudDesktop]::SHQueryUserNotificationState([ref]$state)
+    $state -ne 5
+  }
+  $wait = [Diagnostics.Stopwatch]::StartNew()
+  while (Test-Quiet) {
+    if ($wait.ElapsedMilliseconds -ge 8000) { exit 2 }
+    Start-Sleep -Milliseconds 400
+  }
 
   # Cards of several sessions stack: each one holds a numbered slot while it is open.
   $row = -1
@@ -30,7 +104,7 @@ try {
   [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="470" Height="380" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Title="ThemeHudCard" Width="470" Height="380" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowActivated="False" ShowInTaskbar="False" ResizeMode="NoResize"
         FontFamily="Segoe UI Variable Display, Segoe UI" UseLayoutRounding="True">
   <Grid>
@@ -40,11 +114,12 @@ try {
         <TransformGroup><ScaleTransform x:Name="CardScale"/><TranslateTransform x:Name="CardMove"/></TransformGroup>
       </Grid.RenderTransform>
       <Border x:Name="Glow" CornerRadius="22" Margin="2" Opacity="0.5">
+        <Border.CacheMode><BitmapCache/></Border.CacheMode>
         <Border.Effect><BlurEffect Radius="26"/></Border.Effect>
       </Border>
       <Border x:Name="Rim" CornerRadius="20"/>
       <Border CornerRadius="18" Margin="2" Background="#FF12101C"/>
-      <Border x:Name="Aura" CornerRadius="18" Margin="2"/>
+      <Border x:Name="Aura" CornerRadius="18" Margin="2"><Border.CacheMode><BitmapCache/></Border.CacheMode></Border>
       <Grid Margin="2">
         <Grid.Clip><RectangleGeometry RadiusX="18" RadiusY="18" Rect="0,0,406,128"/></Grid.Clip>
         <Rectangle x:Name="Shine" Width="90" HorizontalAlignment="Left" IsHitTestVisible="False">
@@ -60,10 +135,12 @@ try {
         <Grid Margin="16,12,18,14">
           <Grid.ColumnDefinitions><ColumnDefinition Width="84"/><ColumnDefinition/></Grid.ColumnDefinitions>
           <Ellipse x:Name="Halo" Width="84" Height="84" HorizontalAlignment="Left" RenderTransformOrigin="0.5,0.5">
+            <Ellipse.CacheMode><BitmapCache/></Ellipse.CacheMode>
             <Ellipse.RenderTransform><ScaleTransform x:Name="HaloScale"/></Ellipse.RenderTransform>
           </Ellipse>
           <Image x:Name="Hero" Width="60" Height="60" HorizontalAlignment="Left" Margin="12,0,0,0" RenderTransformOrigin="0.5,0.6"
                  RenderOptions.BitmapScalingMode="HighQuality">
+            <Image.CacheMode><BitmapCache RenderAtScale="2"/></Image.CacheMode>
             <Image.RenderTransform>
               <TransformGroup><ScaleTransform x:Name="HeroScale"/><RotateTransform x:Name="HeroTurn"/><TranslateTransform x:Name="HeroMove"/></TransformGroup>
             </Image.RenderTransform>
@@ -183,9 +260,32 @@ try {
     $null = $ui.Stats.Children.Add($pill)
   }
 
-  $area = [Windows.SystemParameters]::WorkArea
-  $win.Left = $area.Right - $win.Width
-  $win.Top = $area.Bottom - $win.Height - $row * 144
+  # On the screen of the window in use. Pixels of this process / $zoom = WPF units.
+  $zoom = [Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / [Windows.SystemParameters]::PrimaryScreenWidth
+  $area = [Windows.Forms.Screen]::FromHandle([ThemeHudDesktop]::GetForegroundWindow()).WorkingArea
+  $win.Left = $area.Right / $zoom - $win.Width
+
+  # Each card finds the same lift, so the stack stays together above a pop-up.
+  $box = New-Object ThemeHudDesktop+Box
+  $box.Left = $area.Left; $box.Top = $area.Top; $box.Right = $area.Right; $box.Bottom = $area.Bottom
+  function Get-Lift {
+    $lift = [ThemeHudDesktop]::Lift('ThemeHudCard', $box, $area.Right - 434 * $zoom, 24 * $zoom, 156 * $zoom)
+    # No room above: stay in the corner.
+    if ($lift + (156 + $row * 144) * $zoom -gt $area.Height) { return 0 }
+    $lift / $zoom
+  }
+  function Get-Top([double]$lift) { $area.Bottom / $zoom - $win.Height - $row * 144 - $lift }
+  $script:lift = Get-Lift
+  $win.Top = Get-Top $script:lift
+  $watch = New-Object Windows.Threading.DispatcherTimer
+  $watch.Interval = [TimeSpan]::FromMilliseconds(500)
+  $watch.add_Tick({
+    $lift = Get-Lift
+    if ([Math]::Abs($lift - $script:lift) -lt 1) { return }
+    $glide = New-Object Windows.Media.Animation.CubicEase
+    $win.BeginAnimation([Windows.Window]::TopProperty, (New-Move $win.Top (Get-Top $lift) 300 $glide))
+    $script:lift = $lift
+  })
 
   # Two party poppers at the lower corners of the card. Each piece flies up, then falls.
   function Add-Confetti {
@@ -194,15 +294,17 @@ try {
     $up = New-Object Windows.Media.Animation.CubicEase
     $down = New-Object Windows.Media.Animation.QuadraticEase
     $down.EasingMode = 'EaseIn'
+    $brushes = @($rim | ForEach-Object { $brush = New-Object Windows.Media.SolidColorBrush $_; $brush.Freeze(); $brush })
     foreach ($n in 1..56) {
       if ($images.Count -gt 0 -and $n % 4 -eq 0) {
         $piece = New-Object Windows.Controls.Image
         $piece.Source = $images[$random.Next($images.Count)]
         $piece.Width = $piece.Height = $random.Next(16, 27)
+        $piece.CacheMode = New-Object Windows.Media.BitmapCache
       } else {
         $piece = if ($n % 3 -eq 0) { New-Object Windows.Shapes.Ellipse } else { New-Object Windows.Shapes.Rectangle }
         $piece.Width = $random.Next(5, 9); $piece.Height = $random.Next(6, 13)
-        $piece.Fill = New-Object Windows.Media.SolidColorBrush $rim[$random.Next($rim.Count)]
+        $piece.Fill = $brushes[$random.Next($brushes.Count)]
       }
       $isLeft = $n % 2 -eq 0
       $x = if ($isLeft) { 50 } else { 432 }
@@ -222,31 +324,31 @@ try {
       $path.Duration = [TimeSpan]::FromMilliseconds($life)
       $null = $path.KeyFrames.Add((New-Object Windows.Media.Animation.EasingDoubleKeyFrame $peak, ([Windows.Media.Animation.KeyTime][TimeSpan]::FromMilliseconds($life * 0.35)), $up))
       $null = $path.KeyFrames.Add((New-Object Windows.Media.Animation.EasingDoubleKeyFrame 390, ([Windows.Media.Animation.KeyTime][TimeSpan]::FromMilliseconds($life)), $down))
-      $move.BeginAnimation($moveY, $path)
-      $move.BeginAnimation($moveX, (New-Move $x ($x + $drift) $life $up))
-      $turn.BeginAnimation($angle, (New-Move 0 $random.Next(-720, 721) $life $null))
+      $entrance.Add($move, $moveY, $path)
+      $entrance.Add($move, $moveX, (New-Move $x ($x + $drift) $life $up))
+      $entrance.Add($turn, $angle, (New-Move 0 $random.Next(-720, 721) $life $null))
       $fade = New-Move 1 0 500 $null
       $fade.BeginTime = [TimeSpan]::FromMilliseconds($life - 500)
-      $piece.BeginAnimation($opacity, $fade)
+      $entrance.Add($piece, $opacity, $fade)
     }
   }
 
-  function Start-Effects {
+  function Add-Effects {
     $spring = New-Object Windows.Media.Animation.ElasticEase
     $spring.Oscillations = 2; $spring.Springiness = 5
     $back = New-Object Windows.Media.Animation.BackEase
     $back.Amplitude = 0.5
-    $ui.CardMove.BeginAnimation($moveX, (New-Move 440 0 600 $back))
+    $entrance.Add($ui.CardMove, $moveX, (New-Move 440 0 650 $back))
     foreach ($side in $scaleX, $scaleY) {
-      $ui.HeroScale.BeginAnimation($side, (New-Move 0 1 1300 $spring))
-      $ui.HaloScale.BeginAnimation($side, (New-Loop 0.8 1.2 900 $true))
+      $entrance.Add($ui.HeroScale, $side, (New-Move 0 1 1300 $spring))
+      $loops.Add($ui.HaloScale, $side, (New-Loop 0.8 1.2 900 $true))
     }
-    $ui.HeroTurn.BeginAnimation($angle, (New-Loop -9 9 700 $true))
-    $ui.HeroMove.BeginAnimation($moveY, (New-Loop 3 -5 900 $true))
-    $ui.Glow.BeginAnimation($opacity, (New-Loop 0.35 0.9 900 $true))
-    $rimTurn.BeginAnimation($angle, (New-Loop 0 360 2600 $false))
-    $titleMove.BeginAnimation($moveX, (New-Loop 0 1 2400 $false))
-    $ui.ShineMove.BeginAnimation($moveX, (New-Loop -160 640 2400 $false))
+    $loops.Add($ui.HeroTurn, $angle, (New-Loop -9 9 700 $true))
+    $loops.Add($ui.HeroMove, $moveY, (New-Loop 3 -5 900 $true))
+    $loops.Add($ui.Glow, $opacity, (New-Loop 0.35 0.9 900 $true))
+    $loops.Add($rimTurn, $angle, (New-Loop 0 360 2600 $false))
+    $loops.Add($titleMove, $moveX, (New-Loop 0 1 2400 $false))
+    $loops.Add($ui.ShineMove, $moveX, (New-Loop -160 640 2400 $false))
     Add-Confetti
   }
 
@@ -272,13 +374,29 @@ try {
   $timer.Interval = [TimeSpan]::FromMilliseconds($data.showMs)
   $timer.add_Tick({ $timer.Stop(); Close-Card })
   $ui.Card.add_MouseLeftButtonUp({ Close-Card })
+  # Everything is built before the window opens. The first frames, which load the fonts and
+  # the images, are drawn almost transparent; then the card enters with no dropped frame.
+  $loops = New-Object ThemeHudMotion
+  $entrance = New-Object ThemeHudMotion
+  $entrance.Add($ui.BarScale, $scaleX, (New-Move 1 0 $data.showMs $null))
+  # Windows setting "Animation effects" off: the same card, with no motion.
+  if ([Windows.SystemParameters]::ClientAreaAnimation) { Add-Effects }
+  $win.Opacity = 0.01
+  $warmUp = New-Object Windows.Threading.DispatcherTimer
+  $warmUp.Interval = [TimeSpan]::FromMilliseconds(250)
+  $warmUp.add_Tick({
+    $warmUp.Stop()
+    $entrance.Start()
+    $win.Opacity = 1
+    $timer.Start()
+    $watch.Start()
+    try { Start-Sound } catch { $null = $_ }
+  })
+  [Diagnostics.Process]::GetCurrentProcess().PriorityClass = 'AboveNormal'
   $win.add_ContentRendered({
     $script:shown = $true
-    $timer.Start()
-    $ui.BarScale.BeginAnimation($scaleX, (New-Move 1 0 $data.showMs $null))
-    # Windows setting "Animation effects" off: the same card, with no motion.
-    if ([Windows.SystemParameters]::ClientAreaAnimation) { Start-Effects }
-    try { Start-Sound } catch { $null = $_ }
+    $loops.Start()
+    $warmUp.Start()
   })
   $null = $win.ShowDialog()
 } catch {

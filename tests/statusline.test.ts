@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { RenderElement } from 'claude-code'
 
+import { DEFAULT_LAYOUT, PARTS, changeLayout, formatLayout, parseLayout, savedLayout } from '../hooks/layout'
 import { folderName, modelName, statusText } from '../hooks/statusline'
 import { THEMES } from '../hooks/themes'
 
@@ -12,10 +13,12 @@ const USAGE = {
   rateLimits: [{ kind: 'five_hour', percentUsed: 61, resetsAt: new Date(T0 + 125 * 60_000).toISOString() }, { kind: 'seven_day', percentUsed: 85 }],
   cost: { usd: 1.234 },
 }
+const WIDE = { nowMs: T0, columns: 140, layout: DEFAULT_LAYOUT }
+const MIN = 60_000
 
 describe('status line text', () => {
   test('all figures', () => {
-    const text = statusText({ usage: USAGE, model: 'claude-opus-5-6', folder: 'my-app', branch: 'main', effort: 'medium', cacheHit: 0.97 }, THEMES[0], T0, 140)
+    const text = statusText({ usage: USAGE, model: 'claude-opus-5-6', folder: 'my-app', branch: 'main', effort: 'medium', cacheHit: 0.97 }, THEMES[0], WIDE)
     expect(strip(text)).toBe(
       '🎅 Opus 5.6 | medium | my-app | main | $1.23 | 1h 15m\n' +
       '⛄ Context ━━━━──────── 32% | 🔔 Session ━━━━━━━───── 61% 2h 05m | 🎁 Weekly ━━━━━━━━━━── 85% | cache 97%',
@@ -24,8 +27,46 @@ describe('status line text', () => {
   })
 
   test('a figure that is not known is left out; a narrow terminal gets short bars', () => {
-    const text = statusText({ usage: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] }, model: 'x', folder: 'a' }, THEMES[0], T0, 80)
-    expect(strip(text)).toBe('🎅 x | a | 0m\n⛄ Context ────── 0%')
+    const text = statusText({ usage: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] }, model: 'x', folder: 'a' }, THEMES[0], { ...WIDE, columns: 80 })
+    expect(strip(text)).toBe('🎅 x | a | 0m\n⛄ Context ────── 0% | cache --')
+  })
+
+  test('cache: the share and the time left, then cold', () => {
+    const cache = (leftMs: number | undefined, cacheHit?: number) => strip(statusText(
+      { usage: { ...USAGE, promptCache: { isWarm: true, ttl: '1h', expiresAt: leftMs === undefined ? undefined : T0 + leftMs } }, model: 'x', folder: 'a', cacheHit },
+      THEMES[0], { ...WIDE, layout: [['cache']] },
+    ))
+    expect(cache(58 * MIN, 0.97)).toBe('cache 97% · 58m')
+    expect(cache(58 * MIN)).toBe('cache 58m')
+    expect(cache(42_000, 0.5)).toBe('cache 50% · 42s')
+    expect(cache(0, 0.97)).toBe('cache nguội')
+    expect(cache(undefined, 0)).toBe('cache nguội')
+  })
+
+  test('a layout sets the order and the rows; a row with no figure is left out', () => {
+    const layout = [['cache', 'model'], ['speed'], ['folder']] as const
+    expect(strip(statusText({ usage: USAGE, model: 'x', folder: 'a', cacheHit: 1 }, THEMES[0], { ...WIDE, layout }))).toBe('cache 100% | 🎅 x\na')
+  })
+
+  test('layout commands', () => {
+    const after = (args: string, from = DEFAULT_LAYOUT) => {
+      const result = changeLayout(from, args)
+      return typeof result === 'string' ? result : formatLayout(result)
+    }
+    const small = savedLayout('model folder / context')
+    expect(after('model, Folder / context cache')).toBe('model folder / context cache')
+    expect(after('move cache 1 2', small)).toBe('model cache folder / context')
+    expect(after('move folder 3', small)).toBe('model / context / folder')
+    expect(after('move context 1', small)).toBe('model folder context')
+    expect(after('hide folder', small)).toBe('model / context')
+    expect(after('show cache', small)).toBe('model folder / context cache')
+    expect(after('show model', small)).toBe('model folder / context')
+    expect(after('reset', small)).toBe(formatLayout(DEFAULT_LAYOUT))
+    for (const part of PARTS) expect(after('')).toContain(part)
+    for (const bad of ['nope', 'model model', 'hide nope', 'move cache', 'move cache 0', 'move cache 5', 'move cache 1 x', 'a/b']) expect(typeof changeLayout(small, bad)).toBe('string')
+    expect(typeof changeLayout([['model']], 'hide model')).toBe('string')
+    expect(typeof parseLayout('model/effort/folder/branch/cost')).toBe('string')
+    for (const damaged of ['', 'x y', '///']) expect(savedLayout(damaged)).toEqual(DEFAULT_LAYOUT)
   })
 
   test('names', () => {

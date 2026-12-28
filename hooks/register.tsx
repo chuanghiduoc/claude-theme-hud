@@ -1,6 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
+import { DEFAULT_LAYOUT, changeLayout, formatLayout, savedLayout } from './layout'
+import type { Layout } from './layout'
 import { setUpMinttyEmojis } from './mintty'
 import { notify, notifyCommand } from './notify'
 import { animate } from './rainbow'
@@ -19,6 +21,7 @@ const COMMAND = 'theme-hud'
 // a theme index (0-based), or empty/missing for auto.
 const PIN_FILE = '/.claude/theme-hud/pin'
 const STYLE_FILE = '/.claude/theme-hud/style'
+const LAYOUT_FILE = '/.claude/theme-hud/layout'
 // A shorter turn raises no toast: the person is still at the screen.
 const MIN_TOAST_TURN_MS = 30_000
 // The figures on the card of `/theme-hud notify test`.
@@ -45,6 +48,7 @@ const beatAtom = atom({ plugin: 'theme-hud', key: 'beat' } as const, 0)
 // re-evaluates this module and cancels the old environment's timers).
 let pin: number | null = null
 let style: Style = DEFAULT_STYLE
+let layout: Layout = DEFAULT_LAYOUT
 let pinGeneration = 0 // bumped by /theme-hud, so a tick's older file read can't undo it
 let current = themeIndex(Date.now())
 let timer: Timer | undefined
@@ -105,6 +109,24 @@ async function readStyle($: EngineInterface): Promise<Style> {
   return parseStyle(typeof text === 'string' ? text : '') ?? DEFAULT_STYLE
 }
 
+async function readLayout($: EngineInterface): Promise<Layout> {
+  const text = await $.fs.read((await homeDir($)) + LAYOUT_FILE).catch(() => '')
+  return savedLayout(typeof text === 'string' ? text : '')
+}
+
+async function setLayout($: EngineInterface, args: string): Promise<string> {
+  const wanted = changeLayout(layout, args)
+  if (typeof wanted === 'string') return wanted
+  try {
+    await $.fs.write((await homeDir($)) + LAYOUT_FILE, formatLayout(wanted))
+  } catch (err) {
+    return `Không ghi được file layout, bố cục giữ nguyên: ${String(err)}`
+  }
+  layout = wanted
+  pinGeneration++
+  return `Đã đổi bố cục: ${formatLayout(wanted)}`
+}
+
 async function setStyle($: EngineInterface, name: string): Promise<string> {
   const wanted = parseStyle(name)
   if (wanted === undefined) return `Kiểu màu phải là: ${STYLES.join(' | ')}. Đang dùng: ${style}.`
@@ -139,10 +161,11 @@ async function tick($: EngineInterface) {
   try {
     const generation = pinGeneration
     // Picks up a /theme-hud from another session.
-    const [filePin, fileStyle] = [await readPin($), await readStyle($)]
+    const [filePin, fileStyle, fileLayout] = [await readPin($), await readStyle($), await readLayout($)]
     if (generation === pinGeneration) {
       pin = filePin
       style = fileStyle
+      layout = fileLayout
     }
     await refresh($)
     collectSoon($) // the branch and the countdowns move without a turn
@@ -172,6 +195,7 @@ export const register: Register = on => {
     try {
       pin = await readPin($)
       style = await readStyle($)
+      layout = await readLayout($)
       current = themeIndex(await $.clock.now(), pin)
       await update($, shownAtom, () => current)
     } finally {
@@ -185,7 +209,7 @@ export const register: Register = on => {
       await $.command.register({
         name: COMMAND,
         description: 'Liệt kê / ghim chủ đề theme-hud',
-        argumentHint: '[tên|số|auto|style accent|rainbow|notify]',
+        argumentHint: '[tên|số|auto|style accent|rainbow|layout|notify]',
       })
     } catch {
       // a refused name must not cost the session its themes
@@ -204,6 +228,7 @@ export const register: Register = on => {
           ),
           `Dùng: /${COMMAND} <tên|số> để ghim · /${COMMAND} auto để xoay lại`,
           `Màu: ${style} · /${COMMAND} style <${STYLES.join('|')}> để đổi`,
+          `Status line: /${COMMAND} layout để đổi chỗ, ẩn, hiện từng thành phần`,
           `Thông báo Windows: /${COMMAND} notify để đổi tên, tiêu đề, icon, kiểu`,
         ].join('\n'),
       }
@@ -211,6 +236,9 @@ export const register: Register = on => {
 
     const styleArg = /^style(?:\s+(.*))?$/i.exec(arg)
     if (styleArg) return { text: await setStyle($, styleArg[1] ?? '') }
+
+    const layoutArg = /^layout(?:\s+([\s\S]*))?$/i.exec(arg)
+    if (layoutArg) return { text: await setLayout($, layoutArg[1] ?? '') }
 
     const notifyArg = /^notify(?:\s+([\s\S]*))?$/i.exec(arg)
     if (notifyArg) return { text: await notifyCommand($, await homeDir($), notifyArg[1] ?? '', { theme: themeAt(current), style, stats: SAMPLE_STATS }) }
@@ -262,6 +290,11 @@ export const register: Register = on => {
       const tokens = response.usage.output_tokens
       measured = measuredSpeed(tokens, (await $.clock.now()) - requestMs) ?? measured
       charsPerToken = calibrate(streamedChars - charsBefore, tokens, charsPerToken)
+      // Per response, not per turn: a long turn shows its cache at once.
+      const { input_tokens, cache_read_input_tokens, cache_creation_input_tokens } = response.usage
+      const input = input_tokens + cache_read_input_tokens + cache_creation_input_tokens
+      cacheHit = input > 0 ? cache_read_input_tokens / input : undefined
+      collectSoon($)
     }
     return response
   })
@@ -338,7 +371,7 @@ export const register: Register = on => {
     await read($, beatAtom)
     if (!figures) return next(e)
     const now = await $.clock.now()
-    const text = statusText({ ...figures, speed: speedText(e.props.isWorking ? liveSpeed(samples, charsPerToken) : null, measured) }, themeAt(current), now, e.props.columns)
+    const text = statusText({ ...figures, speed: speedText(e.props.isWorking ? liveSpeed(samples, charsPerToken) : null, measured) }, themeAt(current), { nowMs: now, columns: e.props.columns, layout })
     return next({ ...e, props: { ...e.props, text: animate(text, current, now / 1000, style) } })
   })
 
@@ -352,12 +385,7 @@ export const register: Register = on => {
     // errored turn's rate is meaningless. Keyed by durationMs (the row carries
     // no turnId); the tick bump then repaints the matching row.
     const tps = e.agentId === undefined && e.reason === 'answer' && e.usage ? formatTokPerSec(e.usage.output_tokens, e.durationMs) : null
-    if (e.agentId === undefined && e.usage) {
-      const { input_tokens, cache_read_input_tokens, cache_creation_input_tokens } = e.usage
-      const input = input_tokens + cache_read_input_tokens + cache_creation_input_tokens
-      cacheHit = input > 0 ? cache_read_input_tokens / input : undefined
-      collectSoon($)
-    }
+    if (e.agentId === undefined) collectSoon($)
     if (tps) {
       tokPerSec.set(e.durationMs, tps)
       const oldest = tokPerSec.keys().next()
