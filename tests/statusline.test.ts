@@ -21,14 +21,14 @@ describe('status line text', () => {
     const text = statusText({ usage: USAGE, model: 'claude-opus-5-6', folder: 'my-app', branch: 'main', effort: 'medium', cacheHit: 0.97 }, THEMES[0], WIDE)
     expect(strip(text)).toBe(
       '🎅 Opus 5.6 | medium | my-app | main | $1.23 | 1h 15m\n' +
-      '⛄ Context ━━━━──────── 32% | 🔔 Session ━━━━━━━───── 61% 2h 05m | 🎁 Weekly ━━━━━━━━━━── 85% | cache 97%',
+      '⛄ Context ━━━━──────── 32% | 🔔 Session ━━━━━━━───── 61% 2h 05m | 🎁 Weekly ━━━━━━━━━━── 85% | ♨ 97%',
     )
     expect(text).toContain('\u001b[38;2;255;85;85m85%')
   })
 
   test('a figure that is not known is left out; a narrow terminal gets short bars', () => {
     const text = statusText({ usage: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] }, model: 'x', folder: 'a' }, THEMES[0], { ...WIDE, columns: 80 })
-    expect(strip(text)).toBe('🎅 x | a | 0m\n⛄ Context ────── 0% | cache --')
+    expect(strip(text)).toBe('🎅 x | a | 0m\n⛄ Context ────── 0% | ♨ --')
   })
 
   test('cache: the share and the time left, then cold', () => {
@@ -36,16 +36,28 @@ describe('status line text', () => {
       { usage: { ...USAGE, promptCache: { isWarm: true, ttl: '1h', expiresAt: leftMs === undefined ? undefined : T0 + leftMs } }, model: 'x', folder: 'a', cacheHit },
       THEMES[0], { ...WIDE, layout: [['cache']] },
     ))
-    expect(cache(58 * MIN, 0.97)).toBe('cache 97% · 58m')
-    expect(cache(58 * MIN)).toBe('cache 58m')
-    expect(cache(42_000, 0.5)).toBe('cache 50% · 42s')
-    expect(cache(0, 0.97)).toBe('cache nguội')
-    expect(cache(undefined, 0)).toBe('cache nguội')
+    expect(cache(58 * MIN, 0.97)).toBe('♨ 97% · 58m')
+    expect(cache(58 * MIN)).toBe('♨ 58m')
+    expect(cache(42_000, 0.5)).toBe('♨ 50% · 42s')
+    expect(cache(0, 0.97)).toBe('♨ nguội')
+    expect(cache(undefined, 0)).toBe('♨ nguội')
   })
 
   test('a layout sets the order and the rows; a row with no figure is left out', () => {
     const layout = [['cache', 'model'], ['speed'], ['folder']] as const
-    expect(strip(statusText({ usage: USAGE, model: 'x', folder: 'a', cacheHit: 1 }, THEMES[0], { ...WIDE, layout }))).toBe('cache 100% | 🎅 x\na')
+    expect(strip(statusText({ usage: USAGE, model: 'x', folder: 'a', cacheHit: 1 }, THEMES[0], { ...WIDE, layout }))).toBe('♨ 100% | 🎅 x\na')
+  })
+
+  test('one row gets shorter with the terminal, then wraps; no figure is lost', () => {
+    const figures = { usage: USAGE, model: 'claude-opus-5-6', folder: 'my-app', branch: 'main', effort: 'medium', speed: '60 tok/s', cacheHit: 0.97 }
+    const at = (columns: number) => strip(statusText(figures, THEMES[0], { ...WIDE, columns, layout: [DEFAULT_LAYOUT.flat()] }))
+    expect(at(200)).toContain('⛄ Context ━━━━──────── 32%')
+    expect(at(160)).toContain('⛄ Context ━━──── 32%')
+    expect(at(135)).toContain('⛄ ━━──── 32%')
+    expect(at(112)).toContain('⛄ 32% | 🔔 61% 2h 05m')
+    for (const columns of [200, 160, 135, 112]) expect(at(columns)).not.toContain('\n')
+    expect(at(60).split('\n').length).toBeGreaterThan(1)
+    for (const columns of [200, 112, 60]) for (const figure of ['Opus 5.6', 'my-app', '32%', '61%', '85%', '97%']) expect(at(columns)).toContain(figure)
   })
 
   test('layout commands', () => {
@@ -61,6 +73,7 @@ describe('status line text', () => {
     expect(after('hide folder', small)).toBe('model / context')
     expect(after('show cache', small)).toBe('model folder / context cache')
     expect(after('show model', small)).toBe('model folder / context')
+    expect(after('one', small)).toBe('model folder context')
     expect(after('reset', small)).toBe(formatLayout(DEFAULT_LAYOUT))
     for (const part of PARTS) expect(after('')).toContain(part)
     for (const bad of ['nope', 'model model', 'hide nope', 'move cache', 'move cache 0', 'move cache 5', 'move cache 1 x', 'a/b']) expect(typeof changeLayout(small, bad)).toBe('string')

@@ -59,6 +59,9 @@ Màu chạy dọc theo hàng, số % chuyển đỏ từ 80%. Muốn thành ph�
 
 <img src="assets/layouts.png" alt="Ba bố cục status line và lệnh tạo ra chúng">
 
+
+Muốn tất cả trên **một hàng** thì `/theme-hud layout one`. Terminal hẹp thì hàng tự thu gọn: thanh ngắn lại, bỏ nhãn, bỏ thanh, cuối cùng mới xuống hàng, nên không số nào bị cắt.
+
 | Thành phần | Hiện gì |
 |---|---|
 | `model` `effort` `folder` `branch` | Model, mức effort, thư mục, git branch |
@@ -66,7 +69,7 @@ Màu chạy dọc theo hàng, số % chuyển đỏ từ 80%. Muốn thành ph�
 | `speed` | Tốc độ tok/s. Có dấu `~` là ước lượng lúc model đang viết; không có dấu là số đo của lần trả lời gần nhất, tính từ lúc gửi yêu cầu tới lúc nhận xong |
 | `context` | Phần context đã dùng |
 | `session` `week` | Hạn mức 5 giờ và 7 ngày. Tài khoản không có hạn mức nào thì phần đó không hiện |
-| `cache` | `cache 97% · 58m`: 97% đầu vào của lần trả lời gần nhất đọc từ cache, và cache còn sống 58 phút. `cache nguội`: đã hết hạn, lượt sau phải ghi lại. `cache --`: chưa có số liệu |
+| `cache` | `♨ 97% · 58m`: 97% đầu vào của lần trả lời gần nhất đọc từ cache, và cache còn sống 58 phút. Số % xanh từ 70%, vàng từ 40%, dưới nữa là đỏ; thời gian chuyển vàng khi còn dưới 5 phút. `♨ nguội`: đã hết hạn, lượt sau phải ghi lại. `♨ --`: chưa có số liệu |
 
 ## 💬 Spinner
 
@@ -97,6 +100,7 @@ Tự xoay, 10 giây một chủ đề. Thích cái nào thì ghim: `/theme-hud t
 | `/theme-hud style rainbow` | Màu cầu vồng (mặc định) |
 | `/theme-hud style accent` | Màu theo chủ đề |
 | `/theme-hud layout` | Xem bố cục status line và tên các thành phần |
+| `/theme-hud layout one` | Dồn tất cả lên một hàng |
 | `/theme-hud layout model folder / context cache` | Đặt cả bố cục: `/` là xuống hàng, không ghi là ẩn |
 | `/theme-hud layout move cache 1 2` | Đưa `cache` lên hàng 1, vị trí 2 |
 | `/theme-hud layout hide cost` | Ẩn một thành phần (`show` để hiện lại) |

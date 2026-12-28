@@ -18,6 +18,7 @@ const LABELS: Record<Part, string> = {
 const USAGE = [
   'Đặt cả bố cục: /theme-hud layout model folder branch / context week cache   (dấu / là xuống hàng, không ghi là ẩn)',
   'Chuyển chỗ: /theme-hud layout move cache 1 2   (hàng 1, vị trí 2; bỏ vị trí thì xuống cuối hàng)',
+  'Tất cả trên một hàng: /theme-hud layout one   (terminal hẹp thì tự thu gọn)',
   'Ẩn, hiện: /theme-hud layout hide cost · /theme-hud layout show cost · Về mặc định: /theme-hud layout reset',
 ].join('\n')
 
@@ -87,6 +88,7 @@ export const changeLayout = (layout: Layout, args: string): Layout | string => {
     ].join('\n')
   }
   if (verb === 'reset') return DEFAULT_LAYOUT
+  if (verb === 'one') return [layout.flat()]
   if (verb !== 'hide' && verb !== 'show' && verb !== 'move') return parseLayout(args)
   const part = findPart(name)
   if (part === undefined) return `Không có thành phần "${name}". Có: ${PARTS.join(', ')}.`

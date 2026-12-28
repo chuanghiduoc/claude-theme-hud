@@ -173,7 +173,7 @@ describe('/theme-hud command and the pin file', () => {
     expect((await theme($, 'layout cache / folder')).text).toBe('Đã đổi bố cục: cache / folder')
     expect(w.files[`${HOME}/.claude/theme-hud/layout`]).toBe('cache / folder')
     await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'StatusLine', props: { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 140 } })
-    expect(String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')).toBe('cache --\nmy-app')
+    expect(String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')).toBe('♨ --\nmy-app')
     expect((await theme($, 'layout nope')).text).toContain('Không có thành phần')
     expect((await theme($, 'layout reset')).text).toContain('model effort')
   })
@@ -431,7 +431,7 @@ describe('output speed on the status line', () => {
     expect(live.at(-1)).toMatch(/\| ~\d+ tok\/s\n/)
     await ui.redraw({ ...props, isWorking: false })
     expect(shown()).toContain('| 60 tok/s\n')
-    expect(shown()).toContain('| cache 75%')
+    expect(shown()).toContain('| ♨ 75%')
   })
 })
 
