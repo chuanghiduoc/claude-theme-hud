@@ -11,7 +11,6 @@ const COMMAND = 'theme-hud'
 const HOME = '/home/tester'
 const STYLE_PATH = `${HOME}/.claude/theme-hud/style`
 const PIN_PATH = `${HOME}/.claude/theme-hud/pin`
-const SPRITES_PATH = '/plugin/assets/sprites.json'
 const TOAST_PATH = `${HOME}/.claude/theme-hud/toast.ps1`
 const SYSROOT = 'C:\\Windows'
 // On Windows the engine's fs makes `/home/tester/x` into `C:\home\tester\x`;
@@ -249,9 +248,9 @@ describe('the 10 s tick (mocked clock)', () => {
     await mode($)
     const reads = w.reads
     await w.clock.advance(1_000)
-    expect(w.reads).toBe(reads + 6) // the pin and the five settings
+    expect(w.reads).toBe(reads + 4) // the pin and the three settings
     await w.clock.advance(10_000)
-    expect(w.reads).toBe(reads + 12)
+    expect(w.reads).toBe(reads + 8)
   })
 
   test('the tick picks up a pin written by another session', async ($, on) => {
@@ -309,42 +308,12 @@ describe('components (pinned to Noel)', () => {
   })
 
   const BAND = { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 80, isCollapsed: false, scroll: { offset: 0, bodyRows: 9 }, view: {} }
-  const band = ($: any, props: object = {}) => $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'AbovePrompt', props: { ...BAND, ...props } })
-  const underlay = ($: any, columns = 80) => $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'Underlay', props: { columns, rows: 30, isWorking: false } })
 
-  test('scenes are off at first: nothing is drawn above the prompt', async ($, on) => {
+  test('nothing is drawn above the prompt', async ($, on) => {
     world(on)
     await start($)
-    const ui = await band($)
+    const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'AbovePrompt', props: BAND })
     expect(await ui.drawn()).toMatchObject({ type: 'Text', children: ['ENGINE AbovePrompt'] })
-  })
-
-  test('scene: big is always tall, auto only while Claude works, a low window gets none', async ($, on) => {
-    const w = world(on)
-    w.files[SPRITES_PATH] = '{}'
-    await start($)
-    expect((await theme($, 'scene big')).text).toBe('Đã đổi cảnh pixel: big.')
-    expect(await (await band($)).find({ type: 'Raster' })).toMatchObject({ props: { columns: 80, rows: 7 } })
-    expect(await (await band($, { maxRows: 5 })).find({ type: 'Raster' })).toBeUndefined()
-    await theme($, 'scene auto')
-    expect(await (await band($)).find({ type: 'Raster' })).toBeUndefined()
-    expect(await (await band($, { isWorking: true })).find({ type: 'Raster' })).toMatchObject({ props: { rows: 4 } })
-    expect((await theme($, 'scene huge')).text).toContain('off | auto | slim | big')
-  })
-
-  test('frame: one row with the two icons, in each style; off draws nothing', async ($, on) => {
-    world(on)
-    await start($)
-    await theme($, 'noel')
-    for (const frame of ['trip', 'wave', 'tags']) {
-      await theme($, `frame ${frame}`)
-      const ui = await underlay($)
-      expect(await ui.find({ type: 'Raster' }), frame).toMatchObject({ props: { columns: 80, rows: 1 } })
-      expect(await ui.find({ type: 'Text', text: '🎁' }), frame).toBeDefined()
-    }
-    expect(await (await underlay($, 40)).find({ type: 'Raster' })).toBeUndefined()
-    await theme($, 'frame off')
-    expect(await (await underlay($)).find({ type: 'Raster' })).toBeUndefined()
   })
 
   for (const surface of SURFACES) {

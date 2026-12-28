@@ -84,7 +84,7 @@ const bar = (label: string, pct: number, cells: number): string => {
 const hitColor = (pct: number) => (pct >= GOOD_HIT_PCT ? GREEN : pct >= FAIR_HIT_PCT ? YELLOW : RED)
 
 /** "♨ 97% · 58m": the share read from the cache, and the time until it expires. */
-export const cacheText = (cacheHit: number | undefined, cache: SessionUsage['promptCache'], nowMs: number): string => {
+const cacheText = (cacheHit: number | undefined, cache: SessionUsage['promptCache'], nowMs: number): string => {
   const left = (cache?.expiresAt ?? 0) - nowMs
   if (cache && left <= 0) return paint(DIM, `${CACHE_ICON} nguội`)
   const pct = cacheHit === undefined ? undefined : Math.round(cacheHit * 100)

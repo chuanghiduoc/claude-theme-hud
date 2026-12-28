@@ -1,16 +1,11 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { animate, colorAt } from '../hooks/rainbow'
+import { animate } from '../hooks/rainbow'
 
 const strip = (s: string) => s.replace(/\u001b\[[0-9;]*m/g, '')
 const LINE = '🎅 Opus 5.6 | medium | $1.23'
 
 describe('status line colors', () => {
-  test('the rainbow goes on below position 0', () => {
-    const [before, after] = [colorAt('rainbow', 0, -5, 0), colorAt('rainbow', 0, 35, 0)].map(color => color.map(Math.round))
-    expect(before).toEqual(after)
-  })
-
   test('rainbow: starts at soft red, spaces uncolored but counted, wraps after 40 characters', () => {
     const red = '\u001b[38;2;237;110;110ma\u001b[0m'
     expect(animate('a', 0, 0, 'rainbow')).toBe(red)

@@ -3,8 +3,8 @@
 import { CATALOG } from './catalog'
 import { DID, JOKES, SPICY, TAILS, VERBS, WHEN, WHO } from './verbs'
 
-/** The pixel scenes, by the name of the theme each one was drawn for. */
-export type SceneName = keyof typeof VERBS
+/** The first 30 themes. Each later theme names the one it is closest to. */
+export type ThemeGroup = keyof typeof VERBS
 
 export type Theme = {
   name: string
@@ -20,10 +20,7 @@ export type Theme = {
   notify: string
   /** Short tail on the prompt hint line. */
   hint: string
-  scene: SceneName
-  /** Icons (by position) of the one who walks along the context bar, and of its goal. */
-  hero: 0 | 1 | 2 | 3
-  goal: 0 | 1 | 2 | 3
+  group: ThemeGroup
 }
 
 export const THEME_SECS = 10
@@ -37,9 +34,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Gói xong',
     notify: '🎁 Xong việc rồi! Quà đã gói.',
     hint: 'ho ho ho',
-    scene: 'Noel',
-    hero: 0,
-    goal: 3,
+    group: 'Noel',
   },
   {
     name: 'Halloween',
@@ -49,9 +44,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Hú hồn xong',
     notify: '👻 Xong rồi! Không con bug nào dọa được ta.',
     hint: 'boo!',
-    scene: 'Halloween',
-    hero: 1,
-    goal: 0,
+    group: 'Halloween',
   },
   {
     name: 'Tết',
@@ -61,9 +54,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Ăn Tết xong',
     notify: '🧧 Xong rồi! Lì xì một build xanh.',
     hint: 'chúc mừng năm mới',
-    scene: 'Tết',
-    hero: 3,
-    goal: 0,
+    group: 'Tết',
   },
   {
     name: 'Trung thu',
@@ -73,9 +64,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Phá cỗ xong',
     notify: '🥮 Xong rồi, mời miếng bánh nướng!',
     hint: 'rước đèn ông sao',
-    scene: 'Trung thu',
-    hero: 3,
-    goal: 0,
+    group: 'Trung thu',
   },
   {
     name: 'Valentine',
@@ -85,9 +74,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Tỏ tình xong',
     notify: '💌 Xong rồi! Code này viết bằng cả trái tim.',
     hint: 'thả thính compiler',
-    scene: 'Valentine',
-    hero: 2,
-    goal: 0,
+    group: 'Valentine',
   },
   {
     name: 'Mùa hè',
@@ -97,9 +84,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Tắm biển xong',
     notify: '🍉 Xong rồi, nghỉ tay ăn miếng dưa!',
     hint: 'đi biển thôi',
-    scene: 'Mùa hè',
-    hero: 3,
-    goal: 0,
+    group: 'Mùa hè',
   },
   {
     name: 'Vũ trụ',
@@ -109,9 +94,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Hạ cánh xong',
     notify: '🚀 Xong rồi! Houston, không có vấn đề gì.',
     hint: 'tới vô cực và xa hơn',
-    scene: 'Vũ trụ',
-    hero: 0,
-    goal: 3,
+    group: 'Vũ trụ',
   },
   {
     name: 'Hacker',
@@ -121,9 +104,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Hack xong',
     notify: '💻 Xong rồi! Đã vào được mainframe.',
     hint: 'sudo make me a sandwich',
-    scene: 'Hacker',
-    hero: 1,
-    goal: 0,
+    group: 'Hacker',
   },
   {
     name: 'Mèo',
@@ -133,9 +114,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Meo xong',
     notify: '🐱 Meo! Xong rồi, cho xin miếng pate.',
     hint: 'meo meo meo',
-    scene: 'Mèo',
-    hero: 0,
-    goal: 2,
+    group: 'Mèo',
   },
   {
     name: 'Phở',
@@ -145,9 +124,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Húp xong',
     notify: '🍜 Xong rồi! Phở nóng, mời ra ăn.',
     hint: 'một tô tái nạm gầu',
-    scene: 'Phở',
-    hero: 1,
-    goal: 0,
+    group: 'Phở',
   },
   {
     name: 'Cà phê',
@@ -157,9 +134,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Uống xong',
     notify: '☕ Xong rồi! Nghỉ tay làm ly nâu đá.',
     hint: 'thêm một ly nữa',
-    scene: 'Cà phê',
-    hero: 1,
-    goal: 0,
+    group: 'Cà phê',
   },
   {
     name: 'Bóng đá',
@@ -169,9 +144,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Ghi bàn',
     notify: '⚽ VÀOOO! Xong rồi, 1-0 cho đội nhà.',
     hint: 'vô địch!',
-    scene: 'Bóng đá',
-    hero: 0,
-    goal: 1,
+    group: 'Bóng đá',
   },
   {
     name: 'Đại dương',
@@ -181,9 +154,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Lặn xong',
     notify: '🐙 Xong rồi! Vớt được ngọc rồi nè.',
     hint: 'cá mập cắn cáp',
-    scene: 'Đại dương',
-    hero: 1,
-    goal: 0,
+    group: 'Đại dương',
   },
   {
     name: 'Nông trại',
@@ -193,9 +164,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Gặt xong',
     notify: '🐮 Ụm bò! Xong rồi, mời ra thu hoạch.',
     hint: 'được mùa bug',
-    scene: 'Nông trại',
-    hero: 1,
-    goal: 3,
+    group: 'Nông trại',
   },
   {
     name: 'Chó',
@@ -205,9 +174,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Gâu xong',
     notify: '🐶 Gâu! Xong rồi, xoa đầu đi.',
     hint: 'ai là bé ngoan',
-    scene: 'Chó',
-    hero: 2,
-    goal: 1,
+    group: 'Chó',
   },
   {
     name: 'Game',
@@ -217,9 +184,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Phá đảo',
     notify: '🎮 Xong rồi! Qua màn, đã save game.',
     hint: 'bấm Start',
-    scene: 'Game',
-    hero: 0,
-    goal: 1,
+    group: 'Game',
   },
   {
     name: 'Âm nhạc',
@@ -229,9 +194,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Diễn xong',
     notify: '🎤 Xong rồi! Xin một tràng pháo tay.',
     hint: 'một hai ba bốn',
-    scene: 'Âm nhạc',
-    hero: 0,
-    goal: 3,
+    group: 'Âm nhạc',
   },
   {
     name: 'Công trường',
@@ -241,9 +204,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Xây xong',
     notify: '🚧 Xong rồi! Mời chủ nhà nghiệm thu.',
     hint: 'đội mũ bảo hộ vào',
-    scene: 'Công trường',
-    hero: 3,
-    goal: 1,
+    group: 'Công trường',
   },
   {
     name: 'Đi phượt',
@@ -253,9 +214,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Tới nơi',
     notify: '🛵 Xong rồi! Tới nơi, gạt chân chống.',
     hint: 'còn 5 cây nữa',
-    scene: 'Đi phượt',
-    hero: 0,
-    goal: 3,
+    group: 'Đi phượt',
   },
   {
     name: 'Phim ảnh',
@@ -265,9 +224,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Đóng máy',
     notify: '🎬 Cắt! Xong rồi, đúp này đạt.',
     hint: 'diễn sâu vào',
-    scene: 'Phim ảnh',
-    hero: 1,
-    goal: 0,
+    group: 'Phim ảnh',
   },
   {
     name: 'Khủng long',
@@ -277,9 +234,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Gầm xong',
     notify: '🦖 Gràooo! Xong trước khi tuyệt chủng.',
     hint: 'tay ngắn code dài',
-    scene: 'Khủng long',
-    hero: 0,
-    goal: 3,
+    group: 'Khủng long',
   },
   {
     name: 'Cổ tích',
@@ -289,9 +244,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Hoá phép xong',
     notify: '🧚 Xong rồi! Hạnh phúc mãi mãi về sau.',
     hint: 'ngày xửa ngày xưa',
-    scene: 'Cổ tích',
-    hero: 0,
-    goal: 1,
+    group: 'Cổ tích',
   },
   {
     name: 'Cướp biển',
@@ -301,9 +254,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Cướp xong',
     notify: '💎 Xong rồi! Kho báu đã lên tàu.',
     hint: 'arrr!',
-    scene: 'Cướp biển',
-    hero: 0,
-    goal: 2,
+    group: 'Cướp biển',
   },
   {
     name: 'Phòng gym',
@@ -313,9 +264,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Tập xong',
     notify: '💪 Xong rồi! Nghỉ giữa hiệp nào.',
     hint: 'thêm một cái nữa',
-    scene: 'Phòng gym',
-    hero: 3,
-    goal: 1,
+    group: 'Phòng gym',
   },
   {
     name: 'Trường học',
@@ -325,9 +274,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Nộp bài',
     notify: '🎓 Xong rồi! Mời cô chấm điểm.',
     hint: 'còn năm phút',
-    scene: 'Trường học',
-    hero: 2,
-    goal: 0,
+    group: 'Trường học',
   },
   {
     name: 'Nhậu',
@@ -337,9 +284,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Cạn ly',
     notify: '🍻 Dzô! Xong rồi, trăm phần trăm.',
     hint: 'một hai ba dzô',
-    scene: 'Nhậu',
-    hero: 3,
-    goal: 2,
+    group: 'Nhậu',
   },
   {
     name: 'Đám cưới',
@@ -349,9 +294,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Rước dâu xong',
     notify: '💍 Xong rồi! Trăm năm hạnh phúc.',
     hint: 'bao giờ tới lượt',
-    scene: 'Đám cưới',
-    hero: 1,
-    goal: 3,
+    group: 'Đám cưới',
   },
   {
     name: 'Vườn cây',
@@ -361,9 +304,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Hái xong',
     notify: '🌻 Xong rồi! Cây đã ra hoa.',
     hint: 'đừng tưới nhiều quá',
-    scene: 'Vườn cây',
-    hero: 2,
-    goal: 0,
+    group: 'Vườn cây',
   },
   {
     name: 'Thám tử',
@@ -373,9 +314,7 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Phá án xong',
     notify: '🔍 Xong rồi! Hung thủ là DNS.',
     hint: 'sự thật chỉ có một',
-    scene: 'Thám tử',
-    hero: 2,
-    goal: 3,
+    group: 'Thám tử',
   },
   {
     name: 'Rừng xanh',
@@ -385,26 +324,21 @@ const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Săn xong',
     notify: '🐯 Xong rồi! Vua rừng đã duyệt.',
     hint: 'khỉ đang gõ phím',
-    scene: 'Rừng xanh',
-    hero: 0,
-    goal: 3,
+    group: 'Rừng xanh',
   },
 ]
 
-/** The themes that the scenes were drawn for. */
-export const SCENE_THEMES: ReadonlySet<string> = new Set(FIRST_THEMES.map(theme => theme.name))
-
-const isSceneName = (name: string): name is SceneName => Object.hasOwn(VERBS, name)
+const isGroup = (name: string): name is ThemeGroup => Object.hasOwn(VERBS, name)
 
 const parseThemeLine = (line: string): Theme => {
-  const [name, iconText = '', colors = '', done, news, hint, scene = '', phrases = ''] = line.split('|')
+  const [name, iconText = '', colors = '', done, news, hint, group = '', phrases = ''] = line.split('|')
   const [a, b, c, d] = Array.from(iconText)
   const [from, to] = colors.split(' ')
   const [verb, ...verbs] = phrases.split(';')
-  if (!name || !a || !b || !c || !d || !from || !to || !done || !news || !hint || !verb || !isSceneName(scene)) {
+  if (!name || !a || !b || !c || !d || !from || !to || !done || !news || !hint || !verb || !isGroup(group)) {
     throw new Error(`theme-hud: a bad line in catalog.ts: ${line.slice(0, 60)}`)
   }
-  return { name, icons: [a, b, c, d], accent: [from, to], verbs: [verb, ...verbs], done, notify: `${a} ${news}`, hint, scene, hero: 0, goal: 3 }
+  return { name, icons: [a, b, c, d], accent: [from, to], verbs: [verb, ...verbs], done, notify: `${a} ${news}`, hint, group }
 }
 
 export const THEMES: readonly [Theme, ...Theme[]] = [...FIRST_THEMES, ...CATALOG.trim().split('\n').map(parseThemeLine)]
@@ -472,7 +406,7 @@ const CHILD_THEMES: ReadonlySet<string> = new Set([
   'Nhảy dây', 'Trốn tìm', 'Bắn bi', 'Ô ăn quan', 'Thả diều', 'Con quay', 'Cúp học', 'Bánh sinh nhật', 'Lego', 'Doraemon', 'Hoạt hình',
   'Naruto', 'Bắt Pokemon', 'Conan', 'Mẹ', 'Bố', 'Bà ngoại', 'Tấm Cám', 'Công viên giải trí', 'Sở thú',
 ])
-const isForChildren = (theme: Theme) => theme.scene === 'Trường học' || CHILD_THEMES.has(theme.name)
+const isForChildren = (theme: Theme) => theme.group === 'Trường học' || CHILD_THEMES.has(theme.name)
 
 type Source = 'verbs' | 'jokes' | 'tail' | 'absurd' | 'spicy'
 // How often each kind of phrase comes: the written ones first.

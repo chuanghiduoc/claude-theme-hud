@@ -1,20 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
-import { DEFAULT_FRAME, FRAMES } from './frame'
-import type { Frame } from './frame'
 import { DEFAULT_LAYOUT, changeLayout, formatLayout, savedLayout } from './layout'
 import type { Layout } from './layout'
 import { setUpMinttyEmojis } from './mintty'
 import { notify, notifyCommand } from './notify'
-import { PAINT_MS, drawBand, drawRow, isRingShown, noteDraft, noteKey, noteStatusRows, paintOverlay, resetOverlay, startParty } from './overlay'
-import type { Live } from './overlay'
-import { animate, colorAt } from './rainbow'
-import { DEFAULT_SCENE, SCENE_MODES } from './scene'
-import type { SceneMode } from './scene'
+import { animate } from './rainbow'
 import { addSample, calibrate, liveSpeed, measuredSpeed, speedText } from './speed'
 import type { Sample } from './speed'
-import { cacheText, folderName, statusText } from './statusline'
+import { folderName, statusText } from './statusline'
 import type { Figures } from './statusline'
 import { DEFAULT_STYLE, THEME_SECS, THEMES, findThemes, formatDuration, formatTokPerSec, parsePinText, parseStyle, parseTheme, pick, spinnerPhrase, STYLES, themeAt, themeIndex } from './themes'
 import type { Style } from './themes'
@@ -28,13 +22,9 @@ const COMMAND = 'theme-hud'
 const PIN_FILE = '/.claude/theme-hud/pin'
 const STYLE_FILE = '/.claude/theme-hud/style'
 const LAYOUT_FILE = '/.claude/theme-hud/layout'
-const FRAME_FILE = '/.claude/theme-hud/frame'
-const SCENE_FILE = '/.claude/theme-hud/scene'
 const SPICY_FILE = '/.claude/theme-hud/spicy'
 const SWITCH = ['on', 'off'] as const
 const THEMES_PER_LINE = 6
-// The free first row of the status line, where the neon frame draws its lower line.
-const RING_ROW = ' \n'
 // A shorter turn raises no toast: the person is still at the screen.
 const MIN_TOAST_TURN_MS = 30_000
 // The figures on the card of `/theme-hud notify test`.
@@ -53,9 +43,6 @@ const shownAtom = atom({ plugin: 'theme-hud', key: 'shown' } as const, themeInde
 // on the theme tick, so the rotation never repaints the transcript.
 const tpsTickAtom = atom({ plugin: 'theme-hud', key: 'tpsTick' } as const, 0)
 
-// Moved by overlay.tsx when the neon frame appears or leaves: the theme's name is on it then.
-const ringAtom = atom({ plugin: 'theme-hud', key: 'ring' } as const, false)
-
 // The time the status line's rainbow is drawn for. Only the StatusLine hook
 // reads it, so the beat redraws that row alone.
 const beatAtom = atom({ plugin: 'theme-hud', key: 'beat' } as const, 0)
@@ -65,14 +52,11 @@ const beatAtom = atom({ plugin: 'theme-hud', key: 'beat' } as const, 0)
 let pin: number | null = null
 let style: Style = DEFAULT_STYLE
 let layout: Layout = DEFAULT_LAYOUT
-let frame: Frame = DEFAULT_FRAME
-let scene: SceneMode = DEFAULT_SCENE
 let spicy: (typeof SWITCH)[number] = 'on'
 let pinGeneration = 0 // bumped by /theme-hud, so a tick's older file read can't undo it
 let current = themeIndex(Date.now())
 let timer: Timer | undefined
 let beatTimer: Timer | undefined
-let paintTimer: Timer | undefined
 let notifiedTurn: string | undefined
 const frozen = new Map<string, number>() // TurnDuration requestId -> theme index
 // A finished main-loop turn's tok/s, keyed by its durationMs (the one field
@@ -145,13 +129,11 @@ async function readLook($: EngineInterface) {
   return {
     style: await readStyle($),
     layout: await readLayout($),
-    frame: await readChoice($, FRAME_FILE, FRAMES, DEFAULT_FRAME),
-    scene: await readChoice($, SCENE_FILE, SCENE_MODES, DEFAULT_SCENE),
     spicy: await readChoice($, SPICY_FILE, SWITCH, 'on'),
   }
 }
 type Look = Awaited<ReturnType<typeof readLook>>
-const applyLook = (look: Look) => { ({ style, layout, frame, scene, spicy } = look) }
+const applyLook = (look: Look) => { ({ style, layout, spicy } = look) }
 
 type Choice<T extends string> = { title: string; file: string; choices: readonly T[]; now: T; apply: (value: T) => void }
 
@@ -167,13 +149,6 @@ async function choose<T extends string>($: EngineInterface, { title, file, choic
   pinGeneration++
   return `Đã đổi ${title}: ${wanted}.`
 }
-
-const hasCachePart = () => layout.some(row => row.includes('cache'))
-const ringParts = (nowMs: number): Pick<Live, 'colorAt' | 'tag'> => ({
-  colorAt: position => colorAt(style, current, position, nowMs / 1000),
-  tag: figures && hasCachePart() ? cacheText(figures.cacheHit, figures.usage.promptCache, nowMs) : '',
-})
-const live = (): Live => ({ theme: themeAt(current), frame, scene, fill: (figures?.usage.context.percent ?? 0) / 100, tokensPerSec: liveSpeed(samples, charsPerToken) ?? measured ?? 0, ...ringParts(Date.now()) })
 
 const themeLabel = (i: number) => `${i + 1} ${themeAt(i).icons[0]} ${themeAt(i).name}`
 const themeLines = (indexes: readonly number[]): string => {
@@ -212,9 +187,7 @@ async function setStyle($: EngineInterface, name: string): Promise<string> {
   return `Đã đổi kiểu màu: ${wanted}.`
 }
 
-async function setLook($: EngineInterface, name: string, text: string): Promise<string> {
-  if (name === 'frame') return choose($, { title: 'khung ô nhập', file: FRAME_FILE, choices: FRAMES, now: frame, apply: value => { frame = value } }, text)
-  if (name === 'scene') return choose($, { title: 'cảnh pixel', file: SCENE_FILE, choices: SCENE_MODES, now: scene, apply: value => { scene = value } }, text)
+function setSpicy($: EngineInterface, text: string): Promise<string> {
   return choose($, { title: 'câu ẩn ý', file: SPICY_FILE, choices: SWITCH, now: spicy, apply: value => { spicy = value } }, text)
 }
 
@@ -262,8 +235,6 @@ async function beat($: EngineInterface) {
 function startBeat($: EngineInterface) {
   beatTimer?.cancel()
   beatTimer = $.clock.every(BEAT_MS, () => void beat($).catch(() => undefined))
-  paintTimer?.cancel()
-  paintTimer = $.clock.every(PAINT_MS, () => void paintOverlay($, live()).catch(() => undefined))
 }
 
 export const register: Register = on => {
@@ -271,7 +242,6 @@ export const register: Register = on => {
     turnStartMs = undefined
     samples = []
     measured = null
-    resetOverlay()
     try {
       pin = await readPin($)
       applyLook(await readLook($))
@@ -288,7 +258,7 @@ export const register: Register = on => {
       await $.command.register({
         name: COMMAND,
         description: 'Liệt kê / ghim chủ đề theme-hud',
-        argumentHint: '[tên|số|auto|list|find|frame|scene|spicy|style|layout|notify]',
+        argumentHint: '[tên|số|auto|list|find|spicy|style|layout|notify]',
       })
     } catch {
       // a refused name must not cost the session its themes
@@ -306,9 +276,6 @@ export const register: Register = on => {
           `Có ${THEMES.length} chủ đề: /${COMMAND} list để xem hết · /${COMMAND} find <từ> để tìm`,
           `Dùng: /${COMMAND} <tên|số> để ghim · /${COMMAND} auto để xoay lại`,
           `Màu: ${style} · /${COMMAND} style <${STYLES.join('|')}> để đổi`,
-          `Khung ô nhập: ${frame} · /${COMMAND} frame <${FRAMES.join('|')}>`,
-          'Hai đường kẻ xám: gõ /theme rồi chọn theme-hud neon để ẩn',
-          `Cảnh pixel: ${scene} · /${COMMAND} scene <${SCENE_MODES.join('|')}>`,
           `Câu ẩn ý: ${spicy} · /${COMMAND} spicy <${SWITCH.join('|')}>`,
           `Status line: /${COMMAND} layout để đổi chỗ, ẩn, hiện từng thành phần`,
           `Thông báo Windows: /${COMMAND} notify để đổi tên, tiêu đề, icon, kiểu`,
@@ -319,8 +286,8 @@ export const register: Register = on => {
     if (arg.toLowerCase() === 'list') return { text: themeLines(THEMES.map((_, i) => i)) }
     const findArg = /^find\s+(.+)$/i.exec(arg)
     if (findArg) return { text: searchText(findArg[1] ?? '') }
-    const lookArg = /^(frame|scene|spicy)(?:\s+(.*))?$/i.exec(arg)
-    if (lookArg) return { text: await setLook($, (lookArg[1] ?? '').toLowerCase(), lookArg[2] ?? '') }
+    const spicyArg = /^spicy(?:\s+(.*))?$/i.exec(arg)
+    if (spicyArg) return { text: await setSpicy($, spicyArg[1] ?? '') }
 
     const styleArg = /^style(?:\s+(.*))?$/i.exec(arg)
     if (styleArg) return { text: await setStyle($, styleArg[1] ?? '') }
@@ -444,7 +411,6 @@ export const register: Register = on => {
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     if (e.surface === 'desktop') return next(e)
     const t = themeAt(await read($, shownAtom))
-    if (await read($, ringAtom)) return next(e)
     return next({ ...e, props: { ...e.props, modes: [...e.props.modes, `${t.icons[0]} ${t.name}`] } })
   })
 
@@ -460,27 +426,8 @@ export const register: Register = on => {
     await read($, beatAtom)
     if (!figures) return next(e)
     const now = await $.clock.now()
-    const isRinged = isRingShown()
-    const rows = isRinged ? layout.map(parts => parts.filter(part => part !== 'cache')) : layout
-    const figuresText = statusText({ ...figures, speed: speedText(e.props.isWorking ? liveSpeed(samples, charsPerToken) : null, measured) }, themeAt(current), { nowMs: now, columns: e.props.columns, layout: rows })
-    const text = isRinged ? RING_ROW + figuresText : figuresText
-    noteStatusRows(text.split('\n').length)
+    const text = statusText({ ...figures, speed: speedText(e.props.isWorking ? liveSpeed(samples, charsPerToken) : null, measured) }, themeAt(current), { nowMs: now, columns: e.props.columns, layout })
     return next({ ...e, props: { ...e.props, text: animate(text, current, now / 1000, style) } })
-  })
-
-  // The frame and the pixel scenes around the prompt (overlay.tsx).
-  on('ui.render', { component: 'Underlay', surface: 'terminal' }, async ($, e, next) => (await drawRow($, e, live())) ?? next(e))
-  on('ui.render', { component: 'AbovePrompt', surface: 'terminal' }, async ($, e, next) => (await drawBand($, e, live())) ?? next(e))
-  // The row stands on the prompt box, so it must know how tall the draft is.
-  on('prompt.edit', async ($, e, next) => {
-    const box = await next(e)
-    noteDraft(box.text)
-    noteKey()
-    return box
-  })
-  on('prompt.change', async ($, e, next) => {
-    noteDraft(e.text)
-    return next(e)
   })
 
   // 5. Windows toast once per finished main-loop turn that
@@ -494,7 +441,6 @@ export const register: Register = on => {
     // no turnId); the tick bump then repaints the matching row.
     const tps = e.agentId === undefined && e.reason === 'answer' && e.usage ? formatTokPerSec(e.usage.output_tokens, e.durationMs) : null
     if (e.agentId === undefined) collectSoon($)
-    if (e.agentId === undefined && e.reason === 'answer') startParty()
     if (tps) {
       tokPerSec.set(e.durationMs, tps)
       const oldest = tokPerSec.keys().next()

@@ -12,14 +12,8 @@ export type ThemeHudTpsTick = number
 /** Epoch milliseconds the status line's rainbow was last drawn for. */
 export type ThemeHudBeat = number
 
-/** A counter bumped when the frame or a scene needs a redraw instead of a blit. */
-export type ThemeHudOverlay = number
-
-/** Whether the neon frame is on screen. */
-export type ThemeHudRing = boolean
-
 declare module 'claude-code' {
   interface PluginState {
-    'theme-hud': { shown: ThemeHudShown; tpsTick: ThemeHudTpsTick; beat: ThemeHudBeat; overlay: ThemeHudOverlay; ring: ThemeHudRing }
+    'theme-hud': { shown: ThemeHudShown; tpsTick: ThemeHudTpsTick; beat: ThemeHudBeat }
   }
 }

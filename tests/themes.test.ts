@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { SCENES } from '../hooks/scenes'
 import { THEMES, THEME_SECS, findThemes, formatDuration, formatTokPerSec, parsePinText, parseStyle, parseTheme, pick, shortVerbs, spinnerPhrase, themeIndex } from '../hooks/themes'
 import { DID, JOKES, SPICY, TAILS, WHEN, WHO } from '../hooks/verbs'
 
@@ -11,14 +10,13 @@ const EPOCHS: ReadonlyArray<readonly [number, number]> = [
 ]
 
 describe('theme index', () => {
-  test('500 themes, 10 s; icons of one character, and a scene for each', () => {
+  test('500 themes, 10 s; icons of one character', () => {
     expect(THEME_SECS).toBe(10)
     expect(THEMES).toHaveLength(500)
     expect(new Set(THEMES.map(t => t.name)).size).toBe(THEMES.length)
     for (const t of THEMES) {
       expect(new Set(t.icons).size).toBe(4)
       for (const icon of t.icons) expect(Array.from(icon)).toHaveLength(1) // no U+FE0F
-      expect(SCENES[t.scene]).toBeDefined()
       for (const c of t.accent) expect(c).toMatch(/^#[0-9a-f]{6}$/)
     }
   })
