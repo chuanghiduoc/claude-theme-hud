@@ -21,6 +21,8 @@ const PIN_FILE = '/.claude/theme-hud/pin'
 const STYLE_FILE = '/.claude/theme-hud/style'
 // A shorter turn raises no toast: the person is still at the screen.
 const MIN_TOAST_TURN_MS = 30_000
+// The figures on the card of `/theme-hud notify test`.
+const SAMPLE_STATS = ['3m 12s', '84 tok/s'] as const
 const BEAT_MS = 250
 const PERIOD_MS = THEME_SECS * 1000
 const MAX_FROZEN = 500
@@ -202,7 +204,7 @@ export const register: Register = on => {
           ),
           `Dùng: /${COMMAND} <tên|số> để ghim · /${COMMAND} auto để xoay lại`,
           `Màu: ${style} · /${COMMAND} style <${STYLES.join('|')}> để đổi`,
-          `Thông báo Windows: /${COMMAND} notify để đổi tên, tiêu đề, icon`,
+          `Thông báo Windows: /${COMMAND} notify để đổi tên, tiêu đề, icon, kiểu`,
         ].join('\n'),
       }
     }
@@ -211,7 +213,7 @@ export const register: Register = on => {
     if (styleArg) return { text: await setStyle($, styleArg[1] ?? '') }
 
     const notifyArg = /^notify(?:\s+([\s\S]*))?$/i.exec(arg)
-    if (notifyArg) return { text: await notifyCommand($, await homeDir($), notifyArg[1] ?? '') }
+    if (notifyArg) return { text: await notifyCommand($, await homeDir($), notifyArg[1] ?? '', { theme: themeAt(current), style, stats: SAMPLE_STATS }) }
 
     const wanted = arg.toLowerCase() === 'auto' ? null : parseTheme(arg)
     if (wanted === undefined) return { text: `Không có chủ đề "${arg}". Gõ /${COMMAND} để xem danh sách.` }
@@ -364,7 +366,9 @@ export const register: Register = on => {
     }
     if (e.agentId === undefined && e.reason === 'answer' && e.durationMs >= MIN_TOAST_TURN_MS && e.turnId !== notifiedTurn) {
       notifiedTurn = e.turnId
-      void homeDir($).then(home => notify($, home, themeAt(current).notify)).catch(() => undefined)
+      const stats = [formatDuration(e.durationMs), ...(tps ? [`${tps} tok/s`] : [])]
+      const finish = { theme: themeAt(current), style, stats }
+      void homeDir($).then(home => notify($, home, finish)).catch(() => undefined)
     }
     return done
   })

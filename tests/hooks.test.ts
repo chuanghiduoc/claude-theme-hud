@@ -2,6 +2,7 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import type { Plugin } from 'claude-code/testing'
 import type { On, RenderElement } from 'claude-code'
 
+import { cardData } from '../hooks/card'
 import { DEFAULT_IDENTITY, TOAST_SCRIPT, parseIdentity, toastArgv } from '../hooks/notify'
 import { THEMES, themeAt, themeIndex } from '../hooks/themes'
 import { JOKES } from '../hooks/verbs'
@@ -447,6 +448,7 @@ describe('turn-end notification', () => {
   const runsFor = (w: World) => w.runs.map(a => a.map((x, i) => (i === 8 ? norm(x) : x)))
   const ICONS = `${HOME}/.claude/theme-hud/icons`
   const IDENTITY_PATH = `${HOME}/.claude/theme-hud/notify.json`
+  const WINDOWS = '{"style":"windows"}'
   const FIRE = { ...DEFAULT_IDENTITY, icon: `${ICONS}/emoji_u1f525.png` }
 
   test('text and title go in as base64 argv to -File, never inside a script', () => {
@@ -464,7 +466,7 @@ describe('turn-end notification', () => {
   })
 
   test('once per main-loop answered turn as a Windows toast; none for subagents, interrupts, errors, refusals; no in-terminal toast', async ($, on) => {
-    const w = world(on)
+    const w = world(on, { files: { [IDENTITY_PATH]: WINDOWS } })
     await start($)
     await theme($, 'noel')
     await $.turn.complete(TURN)
@@ -485,22 +487,23 @@ describe('turn-end notification', () => {
   })
 
   test('name, title and icon: saved, listed, used by the next toast, reset', async ($, on) => {
-    const w = world(on, { files: { 'x': '' } })
+    const w = world(on, { files: { [IDENTITY_PATH]: WINDOWS } })
     await start($)
     expect((await theme($, 'notify')).text).toContain('Trùm Đốt Token')
     expect((await theme($, 'notify name Thợ Gõ Thuê')).text).toContain('Đã đổi name')
     await theme($, 'notify title Xong nha sếp')
     await theme($, 'notify icon 🚀')
-    expect(JSON.parse(w.files[IDENTITY_PATH]!)).toEqual({ name: 'Thợ Gõ Thuê', title: 'Xong nha sếp', icon: '🚀' })
+    expect(JSON.parse(w.files[IDENTITY_PATH]!)).toEqual({ name: 'Thợ Gõ Thuê', title: 'Xong nha sếp', icon: '🚀', style: 'windows' })
     expect((await theme($, 'notify test')).text).toContain('Đã gửi')
     expect(runsFor(w)[0]!.slice(10).map(unb64)).toEqual(['Xong nha sếp', 'Thợ Gõ Thuê', `${ICONS}/emoji_u1f680.png`])
     await theme($, 'notify reset')
+    await theme($, 'notify style windows')
     await theme($, 'notify test')
     expect(runsFor(w)[1]!.slice(10).map(unb64)).toEqual([FIRE.title, FIRE.name, FIRE.icon])
   })
 
   test('an image file as icon; when it is gone the default icon is used', async ($, on) => {
-    const w = world(on, { files: { '/anh/logo.png': '' } })
+    const w = world(on, { files: { '/anh/logo.png': '', [IDENTITY_PATH]: WINDOWS } })
     await start($)
     expect((await theme($, 'notify icon "C:\\anh\\logo.png"')).text).toContain('Đã đổi icon')
     await theme($, 'notify test')
@@ -511,10 +514,10 @@ describe('turn-end notification', () => {
   })
 
   test('a bad value or command saves nothing; a failed toast is said', async ($, on) => {
-    const w = world(on, { toastExit: 1 })
+    const w = world(on, { toastExit: 1, files: { [IDENTITY_PATH]: WINDOWS } })
     await start($)
-    for (const bad of ['icon abc', 'icon 🫠', 'icon C:\\khong\\co.png', 'name', `name ${'x'.repeat(61)}`, 'nope']) await theme($, `notify ${bad}`)
-    expect(w.files[IDENTITY_PATH]).toBeUndefined()
+    for (const bad of ['icon abc', 'icon 🫠', 'icon C:\\khong\\co.png', 'name', 'style neon', `name ${'x'.repeat(61)}`, 'nope']) await theme($, `notify ${bad}`)
+    expect(w.files[IDENTITY_PATH]).toBe(WINDOWS)
     expect((await theme($, 'notify test')).text).toContain('bị lỗi')
   })
 
@@ -533,7 +536,7 @@ describe('turn-end notification', () => {
 
   for (const [what, opts] of [['exits non-zero', { toastExit: 1 }], ['times out', { toastHangs: true }]] as const) {
     test(`no retry when the toast ${what} (it may already be showing)`, async ($, on) => {
-      const w = world(on, opts)
+      const w = world(on, { ...opts, files: { [IDENTITY_PATH]: WINDOWS } })
       await start($)
       await theme($, 'noel')
       expect((await $.turn.complete(TURN)).text).toBe('ok')
@@ -541,6 +544,42 @@ describe('turn-end notification', () => {
       expect(w.runs).toHaveLength(1)
     })
   }
+
+  test('the card is the default: one JSON value to card.ps1, and no toast after it', async ($, on) => {
+    const w = world(on)
+    await start($)
+    await theme($, 'noel')
+    await $.turn.complete(TURN)
+    await w.clock.settle()
+    expect(w.runs).toHaveLength(1)
+    const argv = w.runs[0]!
+    expect(argv[8]).toMatch(/[\\/]scripts[\\/]card\.ps1$/)
+    expect(argv).toHaveLength(10)
+    const card = JSON.parse(unb64(argv[9]!))
+    expect(card).toMatchObject({ name: FIRE.name, title: FIRE.title, text: 'Xong việc rồi! Quà đã gói.', accent: [...themeAt(0).accent] })
+    expect(card.stats.length).toBeGreaterThan(0)
+  })
+
+  test('a card that cannot show becomes a Windows toast', async ($, on) => {
+    const w = world(on, { toastExit: 2 })
+    await start($)
+    await theme($, 'noel')
+    await $.turn.complete(TURN)
+    await w.clock.settle()
+    expect(w.runs).toHaveLength(2)
+    expect(runsFor(w)[1]).toEqual(toastArgv(SYSROOT, TOAST_PATH, themeAt(0).notify, FIRE))
+  })
+
+  test('card data: every theme has a big image; the rim follows the color style', () => {
+    for (const t of THEMES) {
+      const card = cardData('/p', FIRE, { theme: t, style: 'accent', stats: [] })
+      expect(card.hero).toMatch(/^\/p\/assets\/emojis\/noto\/emoji_u[0-9a-f]+\.png$/)
+      expect(t.notify.endsWith(card.text)).toBe(true)
+      expect(card.text).not.toMatch(/^\p{Extended_Pictographic}/u)
+      expect(card.rim).toEqual([t.accent[0], t.accent[1], t.accent[0]])
+      expect(cardData('/p', FIRE, { theme: t, style: 'rainbow', stats: [] }).rim).toHaveLength(7)
+    }
+  })
 
   test('a failing toast does not break or delay the turn', async ($, on) => {
     world(on, { failRun: true })

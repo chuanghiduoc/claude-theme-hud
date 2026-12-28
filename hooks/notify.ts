@@ -1,9 +1,12 @@
 import type { EngineInterface } from 'claude-code'
 
+import { cardData } from './card'
+import type { Finish } from './card'
 import { imageName } from './mintty'
 
-// The Windows notification at the end of a turn, and the name, title and icon that the
-// person gives it with `/theme-hud notify`.
+// The Windows notification at the end of a turn, and the name, title, icon and style that
+// the person gives it with `/theme-hud notify`. The style `card` is the animated card
+// (card.ts); `windows` is a standard toast, which also replaces a card that cannot show.
 //
 // Windows shows a toast under a registered app identity (AppUserModelID). The script
 // registers one for this mod in HKCU, so the toast has its own name and icon. When that
@@ -21,9 +24,13 @@ export type Identity = {
   title: string
   /** An emoji, or the absolute path of an image. */
   icon: string
+  style: NotifyStyle
 }
 
-export const DEFAULT_IDENTITY: Identity = { name: 'Trùm Đốt Token', title: 'Claude Code', icon: '🔥' }
+export const NOTIFY_STYLES = ['card', 'windows'] as const
+export type NotifyStyle = (typeof NOTIFY_STYLES)[number]
+
+export const DEFAULT_IDENTITY: Identity = { name: 'Trùm Đốt Token', title: 'Claude Code', icon: '🔥', style: 'card' }
 
 const DIR = '/.claude/theme-hud'
 const TOAST_FILE = `${DIR}/toast.ps1`
@@ -31,9 +38,11 @@ const IDENTITY_FILE = `${DIR}/notify.json`
 const ICON_DIR = `${DIR}/icons/`
 const MAX_TEXT = 60
 const RUN_TIMEOUT_MS = 10_000
-const SAMPLE_TEXT = '🔔 Thử thông báo: nhìn ngầu chưa?'
+// The card's process ends when the card closes, about 9 s after its start.
+const CARD_TIMEOUT_MS = 25_000
 const USAGE = [
   'Dùng: /theme-hud notify name <tên> · title <tiêu đề> · icon <emoji | đường dẫn ảnh>',
+  '/theme-hud notify style card (thẻ hiệu ứng) | windows (thông báo thường)',
   '/theme-hud notify test để xem thử · /theme-hud notify reset để về mặc định',
 ].join('\n')
 
@@ -72,12 +81,15 @@ const b64 = (s: string) => {
   return btoa(bin)
 }
 
-/** `identity.icon` is an image path here. */
-export const toastArgv = (systemRoot: string, script: string, text: string, identity: Identity): string[] => [
+const scriptArgv = (systemRoot: string, script: string, values: readonly string[]): string[] => [
   systemRoot + '\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
   '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
-  '-File', script, b64(text), b64(identity.title), b64(identity.name), b64(identity.icon),
+  '-File', script, ...values.map(b64),
 ]
+
+/** `identity.icon` is an image path here. */
+export const toastArgv = (systemRoot: string, script: string, text: string, identity: Omit<Identity, 'style'>): string[] =>
+  scriptArgv(systemRoot, script, [text, identity.title, identity.name, identity.icon])
 
 const isImagePath = (icon: string) => /^[A-Za-z]:[\\/].+\.(png|jpe?g|ico)$/i.test(icon)
 /** The emoji with no U+FE0F, when it is one code point; Noto names those images by it. */
@@ -85,6 +97,7 @@ const singleEmoji = (icon: string): string | undefined => {
   const chars = Array.from(icon.replace(/\uFE0F/g, ''))
   return chars.length === 1 && /\p{Extended_Pictographic}/u.test(chars[0] ?? '') ? chars[0] : undefined
 }
+const parseNotifyStyle = (text: unknown) => NOTIFY_STYLES.find(style => style === text)
 const cleanText = (text: string) => text.replace(/\p{Cc}/gu, ' ').trim()
 
 /** The saved identity; a value that is missing or not text is the default one. */
@@ -97,11 +110,11 @@ export const parseIdentity = (json: string): Identity => {
   }
   if (typeof saved !== 'object' || saved === null) return DEFAULT_IDENTITY
   const values = saved as Record<string, unknown>
-  const text = (key: keyof Identity) => {
+  const text = (key: Exclude<keyof Identity, 'style'>) => {
     const value = values[key]
     return typeof value === 'string' && cleanText(value) !== '' ? cleanText(value) : DEFAULT_IDENTITY[key]
   }
-  return { name: text('name'), title: text('title'), icon: text('icon') }
+  return { name: text('name'), title: text('title'), icon: text('icon'), style: parseNotifyStyle(values.style) ?? DEFAULT_IDENTITY.style }
 }
 
 async function readIdentity($: EngineInterface, home: string): Promise<Identity> {
@@ -129,17 +142,28 @@ async function iconImage($: EngineInterface, home: string, icon: string): Promis
 // The script file is (re)written once per module load, so it always matches
 // TOAST_SCRIPT. One try, no retry: a timeout may already have shown the toast.
 let isScriptWritten = false
-export async function notify($: EngineInterface, home: string, text: string): Promise<void> {
+async function showToast($: EngineInterface, home: string, root: string, text: string, identity: Identity): Promise<void> {
   const script = home + TOAST_FILE
   if (!isScriptWritten) {
     await $.fs.write(script, TOAST_SCRIPT)
     isScriptWritten = true
   }
-  const identity = await readIdentity($, home)
-  const icon = (await iconImage($, home, identity.icon)) ?? (await iconImage($, home, DEFAULT_IDENTITY.icon)) ?? ''
-  const root = (await $.env.get('SystemRoot')) || 'C:\\Windows'
-  const { exitCode } = await $.process.run(toastArgv(root, script, text, { ...identity, icon }), { timeoutMs: RUN_TIMEOUT_MS })
+  const { exitCode } = await $.process.run(toastArgv(root, script, text, identity), { timeoutMs: RUN_TIMEOUT_MS })
   if (exitCode !== 0) throw new Error(`toast.ps1 thoát với mã ${exitCode}`)
+}
+
+export async function notify($: EngineInterface, home: string, finish: Finish): Promise<void> {
+  const saved = await readIdentity($, home)
+  const icon = (await iconImage($, home, saved.icon)) ?? (await iconImage($, home, DEFAULT_IDENTITY.icon)) ?? ''
+  const identity = { ...saved, icon }
+  const root = (await $.env.get('SystemRoot')) || 'C:\\Windows'
+  if (identity.style === 'card') {
+    const card = JSON.stringify(cardData($.plugin.root, identity, finish))
+    const { exitCode } = await $.process.run(scriptArgv(root, `${$.plugin.root}/scripts/card.ps1`, [card]), { timeoutMs: CARD_TIMEOUT_MS })
+    // Any other code means that no card was shown (Do Not Disturb, or an error).
+    if (exitCode === 0) return
+  }
+  await showToast($, home, root, finish.theme.notify, identity)
 }
 
 async function change($: EngineInterface, home: string, key: keyof Identity, raw: string): Promise<string> {
@@ -149,19 +173,21 @@ async function change($: EngineInterface, home: string, key: keyof Identity, raw
     if ((await iconImage($, home, value)) === undefined) {
       return `Không dùng được icon "${value}". Icon là một emoji có trong các chủ đề, hoặc đường dẫn đầy đủ tới file .png, .jpg, .ico (ví dụ C:\\anh\\logo.png).`
     }
+  } else if (key === 'style') {
+    if (parseNotifyStyle(value) === undefined) return `Kiểu thông báo phải là: ${NOTIFY_STYLES.join(' | ')}.`
   } else if (Array.from(value).length > MAX_TEXT) return `Dài quá, tối đa ${MAX_TEXT} ký tự.`
   await $.fs.write(home + IDENTITY_FILE, JSON.stringify({ ...(await readIdentity($, home)), [key]: value }, null, 2))
   return `Đã đổi ${key} của thông báo: ${value}. Xem thử: /theme-hud notify test`
 }
 
 /** Answer `/theme-hud notify <args>`. */
-export async function notifyCommand($: EngineInterface, home: string, args: string): Promise<string> {
+export async function notifyCommand($: EngineInterface, home: string, args: string, sample: Finish): Promise<string> {
   const [, action = '', value = ''] = /^(\S*)\s*([\s\S]*)$/.exec(args.trim()) ?? []
   try {
     switch (action.toLowerCase()) {
       case '': {
-        const { name, title, icon } = await readIdentity($, home)
-        return `Thông báo Windows: tên "${name}" · tiêu đề "${title}" · icon ${icon}\n${USAGE}`
+        const { name, title, icon, style } = await readIdentity($, home)
+        return `Thông báo Windows: tên "${name}" · tiêu đề "${title}" · icon ${icon} · kiểu ${style}\n${USAGE}`
       }
       case 'name':
         return await change($, home, 'name', value)
@@ -169,11 +195,18 @@ export async function notifyCommand($: EngineInterface, home: string, args: stri
         return await change($, home, 'title', value)
       case 'icon':
         return await change($, home, 'icon', value)
+      case 'style':
+        return await change($, home, 'style', value.toLowerCase())
       case 'reset':
         await $.fs.write(home + IDENTITY_FILE, JSON.stringify(DEFAULT_IDENTITY, null, 2))
         return `Đã về mặc định: ${DEFAULT_IDENTITY.icon} ${DEFAULT_IDENTITY.name}.`
       case 'test':
-        await notify($, home, SAMPLE_TEXT)
+        if ((await readIdentity($, home)).style === 'card') {
+          // Not awaited: the card stays open for some seconds.
+          void notify($, home, sample).catch(err => $.ui.toast(`theme-hud: thông báo bị lỗi: ${String(err)}`))
+          return 'Đang bắn thẻ thử ở góc phải dưới màn hình. Đang bật Không làm phiền thì thông báo vào thẳng trung tâm thông báo.'
+        }
+        await notify($, home, sample)
         return 'Đã gửi thông báo thử. Không thấy thì kiểm tra chế độ Không làm phiền của Windows.'
       default:
         return `Không có lệnh "${action}".\n${USAGE}`
