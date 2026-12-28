@@ -3,6 +3,7 @@
 # Exit 0: the card was shown. Any other code: no card, the mod sends a Windows toast.
 # Keep this file ASCII: Windows PowerShell reads a script with no BOM as ANSI.
 $script:shown = $false
+$script:follow = $null
 $slot = $null
 try {
   $ErrorActionPreference = 'Stop'
@@ -10,21 +11,58 @@ try {
 
   Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
   # Compiled, because PowerShell is slow enough on the drawing thread to drop frames.
-  Add-Type -ReferencedAssemblies PresentationCore, WindowsBase -TypeDefinition @'
+  Add-Type -ReferencedAssemblies PresentationFramework, PresentationCore, WindowsBase, System.Xaml -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 // Animations made before the card shows, then started together in one frame.
 public class ThemeHudMotion {
   readonly List<Action> starts = new List<Action>();
+  readonly List<Action> stops = new List<Action>();
   public void Add(IAnimatable target, DependencyProperty property, AnimationTimeline animation) {
     animation.Freeze();
     starts.Add(() => target.BeginAnimation(property, animation));
+    stops.Add(() => target.BeginAnimation(property, null));
   }
   public void Start() { foreach (var start in starts) start(); }
+  public void Stop() { foreach (var stop in stops) stop(); }
+}
+// Counts the frames that the computer draws. When it cannot keep up, the effects that
+// redraw the whole card stop, and the card itself moves smoothly again.
+public class ThemeHudPace {
+  const double SlowMs = 24, HitchMs = 60;
+  const int MinFrames = 6, WindowMs = 400;
+  readonly ThemeHudMotion heavy;
+  readonly UIElement confetti;
+  TimeSpan last = TimeSpan.MinValue, from;
+  int frames, hitches;
+  public bool IsCalm;
+  public ThemeHudPace(ThemeHudMotion heavy, UIElement confetti) { this.heavy = heavy; this.confetti = confetti; }
+  public void Start() { CompositionTarget.Rendering += Count; }
+  public void Calm() {
+    if (IsCalm) return;
+    IsCalm = true;
+    CompositionTarget.Rendering -= Count;
+    heavy.Stop();
+    confetti.Visibility = Visibility.Collapsed;
+  }
+  void Count(object sender, EventArgs e) {
+    var now = ((RenderingEventArgs)e).RenderingTime;
+    if (now == last) return;
+    if (last == TimeSpan.MinValue) { last = from = now; return; }
+    if ((now - last).TotalMilliseconds > HitchMs) hitches++;
+    last = now;
+    frames++;
+    var passed = (now - from).TotalMilliseconds;
+    if (passed < WindowMs || frames < MinFrames && hitches < 2) return;
+    if (passed / frames > SlowMs || hitches > 1) Calm();
+    from = now; frames = 0; hitches = 0;
+  }
 }
 public static class ThemeHudDesktop {
   [StructLayout(LayoutKind.Sequential)] public struct Box { public int Left, Top, Right, Bottom; }
@@ -68,6 +106,30 @@ public static class ThemeHudDesktop {
       if (box.Bottom > bottom - high && box.Top < bottom - low) lift = area.Bottom - box.Top - low / 2;
     }
     return Math.Max(0, lift);
+  }
+  // Looks for pop-ups on another thread: the search is too slow for the drawing thread.
+  public static Timer Follow(Window card, Func<double> find, double top, double lift, int everyMs) {
+    int busy = 0;
+    return new Timer(state => {
+      if (Interlocked.Exchange(ref busy, 1) == 1) return;
+      try {
+        double next = find();
+        if (Math.Abs(next - lift) < 1) return;
+        lift = next;
+        card.Dispatcher.BeginInvoke(new Action(() => {
+          var glide = new DoubleAnimation(top - next, TimeSpan.FromMilliseconds(300));
+          glide.EasingFunction = new CubicEase();
+          card.BeginAnimation(Window.TopProperty, glide);
+        }));
+      } finally { Interlocked.Exchange(ref busy, 0); }
+    }, null, everyMs, everyMs);
+  }
+  // The lift in WPF units; 0 when there is no room above.
+  public static Func<double> Finder(string ownTitle, Box area, double zoom, double stackHeight) {
+    return () => {
+      double lift = Lift(ownTitle, area, area.Right - 434 * zoom, 24 * zoom, 156 * zoom);
+      return lift + stackHeight * zoom > area.Bottom - area.Top ? 0 : lift / zoom;
+    };
   }
 }
 '@
@@ -268,24 +330,10 @@ public static class ThemeHudDesktop {
   # Each card finds the same lift, so the stack stays together above a pop-up.
   $box = New-Object ThemeHudDesktop+Box
   $box.Left = $area.Left; $box.Top = $area.Top; $box.Right = $area.Right; $box.Bottom = $area.Bottom
-  function Get-Lift {
-    $lift = [ThemeHudDesktop]::Lift('ThemeHudCard', $box, $area.Right - 434 * $zoom, 24 * $zoom, 156 * $zoom)
-    # No room above: stay in the corner.
-    if ($lift + (156 + $row * 144) * $zoom -gt $area.Height) { return 0 }
-    $lift / $zoom
-  }
-  function Get-Top([double]$lift) { $area.Bottom / $zoom - $win.Height - $row * 144 - $lift }
-  $script:lift = Get-Lift
-  $win.Top = Get-Top $script:lift
-  $watch = New-Object Windows.Threading.DispatcherTimer
-  $watch.Interval = [TimeSpan]::FromMilliseconds(500)
-  $watch.add_Tick({
-    $lift = Get-Lift
-    if ([Math]::Abs($lift - $script:lift) -lt 1) { return }
-    $glide = New-Object Windows.Media.Animation.CubicEase
-    $win.BeginAnimation([Windows.Window]::TopProperty, (New-Move $win.Top (Get-Top $lift) 300 $glide))
-    $script:lift = $lift
-  })
+  $find = [ThemeHudDesktop]::Finder('ThemeHudCard', $box, $zoom, 156 + $row * 144)
+  $lift = $find.Invoke()
+  $top = $area.Bottom / $zoom - $win.Height - $row * 144
+  $win.Top = $top - $lift
 
   # Two party poppers at the lower corners of the card. Each piece flies up, then falls.
   function Add-Confetti {
@@ -324,12 +372,12 @@ public static class ThemeHudDesktop {
       $path.Duration = [TimeSpan]::FromMilliseconds($life)
       $null = $path.KeyFrames.Add((New-Object Windows.Media.Animation.EasingDoubleKeyFrame $peak, ([Windows.Media.Animation.KeyTime][TimeSpan]::FromMilliseconds($life * 0.35)), $up))
       $null = $path.KeyFrames.Add((New-Object Windows.Media.Animation.EasingDoubleKeyFrame 390, ([Windows.Media.Animation.KeyTime][TimeSpan]::FromMilliseconds($life)), $down))
-      $entrance.Add($move, $moveY, $path)
-      $entrance.Add($move, $moveX, (New-Move $x ($x + $drift) $life $up))
-      $entrance.Add($turn, $angle, (New-Move 0 $random.Next(-720, 721) $life $null))
+      $party.Add($move, $moveY, $path)
+      $party.Add($move, $moveX, (New-Move $x ($x + $drift) $life $up))
+      $party.Add($turn, $angle, (New-Move 0 $random.Next(-720, 721) $life $null))
       $fade = New-Move 1 0 500 $null
       $fade.BeginTime = [TimeSpan]::FromMilliseconds($life - 500)
-      $entrance.Add($piece, $opacity, $fade)
+      $party.Add($piece, $opacity, $fade)
     }
   }
 
@@ -345,17 +393,29 @@ public static class ThemeHudDesktop {
     }
     $loops.Add($ui.HeroTurn, $angle, (New-Loop -9 9 700 $true))
     $loops.Add($ui.HeroMove, $moveY, (New-Loop 3 -5 900 $true))
-    $loops.Add($ui.Glow, $opacity, (New-Loop 0.35 0.9 900 $true))
-    $loops.Add($rimTurn, $angle, (New-Loop 0 360 2600 $false))
+    # These three redraw a large part of the card at each frame.
+    $heavy.Add($ui.Glow, $opacity, (New-Loop 0.35 0.9 900 $true))
+    $heavy.Add($rimTurn, $angle, (New-Loop 0 360 2600 $false))
     $loops.Add($titleMove, $moveX, (New-Loop 0 1 2400 $false))
-    $loops.Add($ui.ShineMove, $moveX, (New-Loop -160 640 2400 $false))
+    $heavy.Add($ui.ShineMove, $moveX, (New-Loop -160 640 2400 $false))
     Add-Confetti
   }
 
-  # The sound that the person chose for notifications in Windows, if any.
-  function Start-Sound {
-    $wav = (Get-Item 'HKCU:\AppEvents\Schemes\Apps\.Default\Notification.Default\.Current').GetValue('')
-    if ($wav -and (Test-Path -LiteralPath $wav)) { (New-Object Media.SoundPlayer $wav).Play() }
+  # Opened before the card moves, so that only the call to play it is left for then.
+  # "windows" is the sound that the person chose for notifications in Windows, if any.
+  function Open-Sound {
+    $sound = $data.sound
+    if ($sound -eq 'windows') {
+      $sound = (Get-Item 'HKCU:\AppEvents\Schemes\Apps\.Default\Notification.Default\.Current').GetValue('')
+    }
+    if (-not $sound -or -not (Test-Path -LiteralPath $sound)) { return }
+    if ($sound -like '*.mp3') {
+      $script:player = New-Object Windows.Media.MediaPlayer
+      $script:player.Open([Uri](Resolve-Path -LiteralPath $sound).ProviderPath)
+      return
+    }
+    $script:player = New-Object Media.SoundPlayer $sound
+    $script:player.Load()
   }
 
   $script:leaving = $false
@@ -378,30 +438,40 @@ public static class ThemeHudDesktop {
   # the images, are drawn almost transparent; then the card enters with no dropped frame.
   $loops = New-Object ThemeHudMotion
   $entrance = New-Object ThemeHudMotion
+  $party = New-Object ThemeHudMotion
+  $heavy = New-Object ThemeHudMotion
+  $pace = New-Object ThemeHudPace $heavy, $ui.Confetti
   $entrance.Add($ui.BarScale, $scaleX, (New-Move 1 0 $data.showMs $null))
   # Windows setting "Animation effects" off: the same card, with no motion.
   if ([Windows.SystemParameters]::ClientAreaAnimation) { Add-Effects }
+  $script:player = $null
+  try { Open-Sound } catch { $script:player = $null }
+  # No graphics card, or a remote desktop: the processor draws each frame.
+  if (([Windows.Media.RenderCapability]::Tier -shr 16) -lt 2 -or [Windows.SystemParameters]::IsRemoteSession) { $pace.Calm() }
   $win.Opacity = 0.01
   $warmUp = New-Object Windows.Threading.DispatcherTimer
-  $warmUp.Interval = [TimeSpan]::FromMilliseconds(250)
+  $warmUp.Interval = [TimeSpan]::FromMilliseconds(300)
   $warmUp.add_Tick({
     $warmUp.Stop()
     $entrance.Start()
+    if (-not $pace.IsCalm) { $party.Start(); $pace.Start() }
     $win.Opacity = 1
+    if ($script:player) { $script:player.Play() }
     $timer.Start()
-    $watch.Start()
-    try { Start-Sound } catch { $null = $_ }
+    $script:follow = [ThemeHudDesktop]::Follow($win, $find, $top, $lift, 500)
   })
   [Diagnostics.Process]::GetCurrentProcess().PriorityClass = 'AboveNormal'
   $win.add_ContentRendered({
     $script:shown = $true
     $loops.Start()
+    if (-not $pace.IsCalm) { $heavy.Start() }
     $warmUp.Start()
   })
   $null = $win.ShowDialog()
 } catch {
   if (-not $script:shown) { exit 1 }
 } finally {
+  if ($script:follow) { $script:follow.Dispose() }
   if ($slot) { $slot.ReleaseMutex(); $slot.Dispose() }
 }
 exit 0

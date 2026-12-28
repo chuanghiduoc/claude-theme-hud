@@ -25,12 +25,18 @@ export type Identity = {
   /** An emoji, or the absolute path of an image. */
   icon: string
   style: NotifyStyle
+  /** A name of SOUNDS, `random`, `windows`, `off`, or the absolute path of a .wav or .mp3 file. */
+  sound: string
 }
+
+/** The sounds in assets/sounds. */
+export const SOUNDS = ['kalimba', 'marimba', 'lofi', 'bowl', 'harp', 'dream', 'drop'] as const
+const SOUND_CHOICES: readonly string[] = [...SOUNDS, 'random', 'windows', 'off']
 
 export const NOTIFY_STYLES = ['card', 'windows'] as const
 export type NotifyStyle = (typeof NOTIFY_STYLES)[number]
 
-export const DEFAULT_IDENTITY: Identity = { name: 'Trùm Đốt Token', title: 'Claude Code', icon: '🔥', style: 'card' }
+export const DEFAULT_IDENTITY: Identity = { name: 'Trùm Đốt Token', title: 'Claude Code', icon: '🔥', style: 'card', sound: 'lofi' }
 
 const DIR = '/.claude/theme-hud'
 const TOAST_FILE = `${DIR}/toast.ps1`
@@ -43,7 +49,8 @@ const CARD_TIMEOUT_MS = 25_000
 const USAGE = [
   'Dùng: /theme-hud notify name <tên> · title <tiêu đề> · icon <emoji | đường dẫn ảnh>',
   '/theme-hud notify style card (thẻ hiệu ứng) | windows (thông báo thường)',
-  '/theme-hud notify test để xem thử · /theme-hud notify reset để về mặc định',
+  `/theme-hud notify sound <${SOUND_CHOICES.join(' | ')} | đường dẫn .wav, .mp3>`,
+  '/theme-hud notify test để nghe và xem thử · /theme-hud notify reset để về mặc định',
 ].join('\n')
 
 export const TOAST_SCRIPT = [
@@ -67,6 +74,11 @@ export const TOAST_SCRIPT = [
   "    $nodes = $xml.GetElementsByTagName('text')",
   '    $null = $nodes.Item(0).AppendChild($xml.CreateTextNode($title))',
   '    $null = $nodes.Item(1).AppendChild($xml.CreateTextNode($text))',
+  "    if ($args.Count -ge 5 -and $u.GetString([Convert]::FromBase64String($args[4])) -eq 'silent') {",
+  "      $audio = $xml.CreateElement('audio')",
+  "      $audio.SetAttribute('silent', 'true')",
+  '      $null = $xml.DocumentElement.AppendChild($audio)',
+  '    }',
   '    $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)',
   '    # Until then the toast stays in the notification center.',
   '    $toast.ExpirationTime = [DateTimeOffset]::Now.AddHours(12)',
@@ -89,13 +101,14 @@ const scriptArgv = (systemRoot: string, script: string, values: readonly string[
   '-File', script, ...values.map(b64),
 ]
 
-/** `quiet`: only in the notification center, with no pop-up. */
-type ToastDisplay = 'popup' | 'quiet'
+/** `quiet`: only in the notification center, with no pop-up. `silent`: a pop-up with no sound. */
+type ToastDisplay = 'popup' | 'quiet' | 'silent'
 
 /** `identity.icon` is an image path here. */
-export const toastArgv = (systemRoot: string, script: string, text: string, identity: Omit<Identity, 'style'>, display: ToastDisplay = 'popup'): string[] =>
+export const toastArgv = (systemRoot: string, script: string, text: string, identity: Omit<Identity, 'style' | 'sound'>, display: ToastDisplay = 'popup'): string[] =>
   scriptArgv(systemRoot, script, [text, identity.title, identity.name, identity.icon, display])
 
+const isSoundPath = (sound: string) => /^[A-Za-z]:[\\/].+\.(wav|mp3)$/i.test(sound)
 const isImagePath = (icon: string) => /^[A-Za-z]:[\\/].+\.(png|jpe?g|ico)$/i.test(icon)
 /** The emoji with no U+FE0F, when it is one code point; Noto names those images by it. */
 const singleEmoji = (icon: string): string | undefined => {
@@ -119,7 +132,7 @@ export const parseIdentity = (json: string): Identity => {
     const value = values[key]
     return typeof value === 'string' && cleanText(value) !== '' ? cleanText(value) : DEFAULT_IDENTITY[key]
   }
-  return { name: text('name'), title: text('title'), icon: text('icon'), style: parseNotifyStyle(values.style) ?? DEFAULT_IDENTITY.style }
+  return { name: text('name'), title: text('title'), icon: text('icon'), style: parseNotifyStyle(values.style) ?? DEFAULT_IDENTITY.style, sound: text('sound') }
 }
 
 async function readIdentity($: EngineInterface, home: string): Promise<Identity> {
@@ -144,6 +157,21 @@ async function iconImage($: EngineInterface, home: string, icon: string): Promis
   return undefined
 }
 
+/** What card.ps1 plays: a file, `windows` for the person's own Windows sound, or nothing. */
+async function soundToPlay($: EngineInterface, sound: string): Promise<string> {
+  if (sound === 'windows') return sound
+  if (sound === 'off') return ''
+  if (isSoundPath(sound)) return (await $.fs.exists(sound)) ? sound : 'windows'
+  const name = sound === 'random' ? SOUNDS[Math.floor(Math.random() * SOUNDS.length)] : SOUNDS.find(known => known === sound)
+  return `${$.plugin.root}/assets/sounds/${name ?? DEFAULT_IDENTITY.sound}.wav`
+}
+
+async function soundProblem($: EngineInterface, sound: string): Promise<string | undefined> {
+  if (SOUND_CHOICES.includes(sound)) return undefined
+  if (isSoundPath(sound) && (await $.fs.exists(sound))) return undefined
+  return `Không dùng được tiếng "${sound}". Chọn: ${SOUND_CHOICES.join(' | ')}, hoặc đường dẫn đầy đủ tới file .wav, .mp3 (ví dụ C:\\nhac\\ting.mp3).`
+}
+
 // The script file is (re)written once per module load, so it always matches
 // TOAST_SCRIPT. One try, no retry: a timeout may already have shown the toast.
 let isScriptWritten = false
@@ -166,9 +194,10 @@ export async function notify($: EngineInterface, home: string, finish: Finish): 
   const saved = await readIdentity($, home)
   const icon = (await iconImage($, home, saved.icon)) ?? (await iconImage($, home, DEFAULT_IDENTITY.icon)) ?? ''
   const identity = { ...saved, icon }
-  let display: ToastDisplay = 'popup'
+  // Windows plays a toast's sound itself; there only its own sound or silence is possible.
+  let display: ToastDisplay = identity.sound === 'off' ? 'silent' : 'popup'
   if (identity.style === 'card') {
-    const card = JSON.stringify(cardData($.plugin.root, identity, finish))
+    const card = JSON.stringify(cardData($.plugin.root, { ...identity, sound: await soundToPlay($, identity.sound) }, finish))
     const { exitCode } = await $.process.run(scriptArgv(await systemRoot($), `${$.plugin.root}/scripts/card.ps1`, [card]), { timeoutMs: CARD_TIMEOUT_MS })
     // Any other code means that no card was shown (Do Not Disturb, or an error).
     // After a card, the toast only keeps a record in the notification center.
@@ -184,6 +213,9 @@ async function change($: EngineInterface, home: string, key: keyof Identity, raw
     if ((await iconImage($, home, value)) === undefined) {
       return `Không dùng được icon "${value}". Icon là một emoji có trong các chủ đề, hoặc đường dẫn đầy đủ tới file .png, .jpg, .ico (ví dụ C:\\anh\\logo.png).`
     }
+  } else if (key === 'sound') {
+    const problem = await soundProblem($, value)
+    if (problem !== undefined) return problem
   } else if (key === 'style') {
     if (parseNotifyStyle(value) === undefined) return `Kiểu thông báo phải là: ${NOTIFY_STYLES.join(' | ')}.`
   } else if (Array.from(value).length > MAX_TEXT) return `Dài quá, tối đa ${MAX_TEXT} ký tự.`
@@ -197,8 +229,8 @@ export async function notifyCommand($: EngineInterface, home: string, args: stri
   try {
     switch (action.toLowerCase()) {
       case '': {
-        const { name, title, icon, style } = await readIdentity($, home)
-        return `Thông báo Windows: tên "${name}" · tiêu đề "${title}" · icon ${icon} · kiểu ${style}\n${USAGE}`
+        const { name, title, icon, style, sound } = await readIdentity($, home)
+        return `Thông báo Windows: tên "${name}" · tiêu đề "${title}" · icon ${icon} · kiểu ${style} · tiếng ${sound}\n${USAGE}`
       }
       case 'name':
         return await change($, home, 'name', value)
@@ -208,6 +240,8 @@ export async function notifyCommand($: EngineInterface, home: string, args: stri
         return await change($, home, 'icon', value)
       case 'style':
         return await change($, home, 'style', value.toLowerCase())
+      case 'sound':
+        return await change($, home, 'sound', isSoundPath(value.replace(/"/g, '')) ? value : value.toLowerCase())
       case 'reset':
         await $.fs.write(home + IDENTITY_FILE, JSON.stringify(DEFAULT_IDENTITY, null, 2))
         return `Đã về mặc định: ${DEFAULT_IDENTITY.icon} ${DEFAULT_IDENTITY.name}.`

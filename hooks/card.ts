@@ -23,6 +23,8 @@ export type CardData = {
   accent: readonly string[]
   rim: readonly string[]
   stats: readonly string[]
+  /** The path of a .wav or .mp3 file, `windows` for the Windows sound, or empty for none. */
+  sound: string
   showMs: number
 }
 
@@ -32,7 +34,7 @@ const RAINBOW = ['#ff4d6d', '#ff9f1c', '#ffe066', '#38d430', '#4cc9f0', '#9d4edd
 
 export const cardData = (
   root: string,
-  identity: { name: string; title: string; icon: string },
+  identity: { name: string; title: string; icon: string; sound: string },
   { theme, style, stats }: Finish,
 ): CardData => {
   const image = (emoji: string) => `${root}/assets/emojis/noto/${imageName(emoji)}`
@@ -49,6 +51,7 @@ export const cardData = (
     accent: theme.accent,
     rim: style === 'rainbow' ? RAINBOW : [first, second, first],
     stats,
+    sound: identity.sound,
     showMs: SHOW_MS,
   }
 }

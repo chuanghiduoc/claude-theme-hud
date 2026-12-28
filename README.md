@@ -47,6 +47,7 @@ Lượt nào chạy từ 30 giây trở lên, lúc xong sẽ có một thẻ tr�
 - **Biết né:** popup của ứng dụng khác hiện ra ở góc đó thì thẻ tự trượt lên trên.
 - **Biết im:** khi bật Không làm phiền, thẻ nhường chỗ cho thông báo Windows thường.
 - **Không bỏ lỡ:** mỗi thông báo nằm trong trung tâm thông báo 12 giờ.
+- **Tiếng riêng:** toàn tiếng êm: `lofi` (mặc định), `kalimba`, `marimba`, `bowl` (chuông xoay), `harp`, `dream`, `drop` (giọt nước), hoặc `random` mỗi lần một tiếng. Dùng được cả file `.wav`, `.mp3` của bạn.
 - Bấm vào thẻ để đóng. Tên, tiêu đề, icon đều đổi được.
 
 Xem thử ngay: `/theme-hud notify test`. Thích kiểu cũ thì `/theme-hud notify style windows`.
@@ -115,6 +116,7 @@ Tự xoay, 10 giây một chủ đề. Thích cái nào thì ghim: `/theme-hud t
 | `/theme-hud notify name Thợ Gõ Thuê` | Đổi tên hiện trên thông báo (mặc định: Trùm Đốt Token) |
 | `/theme-hud notify title Xong nha sếp` | Đổi dòng tiêu đề (mặc định: Claude Code) |
 | `/theme-hud notify icon 🚀` | Đổi icon: emoji trong các chủ đề, hoặc đường dẫn như `C:\anh\logo.png` |
+| `/theme-hud notify sound lofi` | Đổi tiếng: tên trong danh sách trên, `random`, `windows` (tiếng của Windows), `off`, hoặc đường dẫn như `C:\nhac\ting.mp3` |
 | `/theme-hud notify style card` | Thẻ hiệu ứng (mặc định) |
 | `/theme-hud notify style windows` | Thông báo Windows thường |
 | `/theme-hud notify test` | Bắn thử một thông báo |
@@ -124,7 +126,7 @@ Tự xoay, 10 giây một chủ đề. Thích cái nào thì ghim: `/theme-hud t
 
 - Mod này thay chỗ lệnh `statusLine` trong `settings.json` của bạn. Gỡ mod thì status line cũ hiện lại.
 - Mod không gọi mạng. Nó ghi vào `~/.claude/theme-hud/`: chủ đề đã ghim, kiểu màu, bố cục, câu ẩn ý, dấu đã cài emoji, script, icon và cài đặt thông báo Windows. Trên Git Bash nó còn cài emoji màu, xem dưới đây. Thông báo chạy script đó bằng PowerShell với `-ExecutionPolicy Bypass`.
-- Thẻ hiệu ứng là cửa sổ WPF do `scripts/card.ps1` vẽ, cũng chạy bằng PowerShell với `-ExecutionPolicy Bypass`. Thẻ bị lỗi thì mod gửi thông báo Windows thường. Nếu tắt "Animation effects" trong Windows thì thẻ đứng yên.
+- Thẻ hiệu ứng là cửa sổ WPF do `scripts/card.ps1` vẽ, cũng chạy bằng PowerShell với `-ExecutionPolicy Bypass`. Thẻ bị lỗi thì mod gửi thông báo Windows thường; thông báo này chỉ phát được tiếng của Windows hoặc tắt tiếng. Nếu tắt "Animation effects" trong Windows thì thẻ đứng yên.
 - Để thông báo có tên và icon riêng, mod ghi khoá registry `HKCU\Software\Classes\AppUserModelId\ThemeHud.Notify`, không cần quyền admin. Gỡ mod xong muốn xoá thì chạy trong PowerShell: `Remove-Item HKCU:\Software\Classes\AppUserModelId\ThemeHud.Notify`.
 - **Git Bash (mintty):** terminal này vẽ emoji đơn sắc nếu thiếu bộ ảnh emoji, nên lần chạy đầu mod tự cài. Nó chép ảnh vào `~/.config/mintty/emojis/noto/`, sao lưu file cấu hình mintty (thêm đuôi `.bak-theme-hud`) rồi thêm dòng `Emojis=noto`. Mở cửa sổ mới để thấy màu. Mod không làm gì nếu bạn đã có dòng `Emojis=`, và không thêm lại nếu bạn xoá nó. Mod chỉ mang theo ảnh của các icon trong chủ đề; muốn đủ mọi emoji thì chép thêm từ [`2D/png/128` của noto-emoji](https://github.com/googlefonts/noto-emoji/tree/main/2D/png/128).
 

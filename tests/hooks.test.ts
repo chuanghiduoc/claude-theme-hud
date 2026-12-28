@@ -3,7 +3,7 @@ import type { Plugin } from 'claude-code/testing'
 import type { On, RenderElement } from 'claude-code'
 
 import { cardData } from '../hooks/card'
-import { DEFAULT_IDENTITY, TOAST_SCRIPT, parseIdentity, toastArgv } from '../hooks/notify'
+import { DEFAULT_IDENTITY, SOUNDS, TOAST_SCRIPT, parseIdentity, toastArgv } from '../hooks/notify'
 import { THEMES, spinnerPhrase, themeAt, themeIndex } from '../hooks/themes'
 
 const PLUGIN = 'theme-hud'
@@ -515,7 +515,7 @@ describe('turn-end notification', () => {
     expect((await theme($, 'notify name Thợ Gõ Thuê')).text).toContain('Đã đổi name')
     await theme($, 'notify title Xong nha sếp')
     await theme($, 'notify icon 🚀')
-    expect(JSON.parse(w.files[IDENTITY_PATH]!)).toEqual({ name: 'Thợ Gõ Thuê', title: 'Xong nha sếp', icon: '🚀', style: 'windows' })
+    expect(JSON.parse(w.files[IDENTITY_PATH]!)).toEqual({ name: 'Thợ Gõ Thuê', title: 'Xong nha sếp', icon: '🚀', style: 'windows', sound: 'lofi' })
     expect((await theme($, 'notify test')).text).toContain('Đã gửi')
     expect(runsFor(w)[0]!.slice(10, 13).map(unb64)).toEqual(['Xong nha sếp', 'Thợ Gõ Thuê', `${ICONS}/emoji_u1f680.png`])
     await theme($, 'notify reset')
@@ -538,7 +538,7 @@ describe('turn-end notification', () => {
   test('a bad value or command saves nothing; a failed toast is said', async ($, on) => {
     const w = world(on, { toastExit: 1, files: { [IDENTITY_PATH]: WINDOWS } })
     await start($)
-    for (const bad of ['icon abc', 'icon 🫠', 'icon C:\\khong\\co.png', 'name', 'style neon', `name ${'x'.repeat(61)}`, 'nope']) await theme($, `notify ${bad}`)
+    for (const bad of ['icon abc', 'icon 🫠', 'icon C:\\khong\\co.png', 'name', 'style neon', 'sound', 'sound moo', 'sound C:\\khong\\co.mp3', `name ${'x'.repeat(61)}`, 'nope']) await theme($, `notify ${bad}`)
     expect(w.files[IDENTITY_PATH]).toBe(WINDOWS)
     expect((await theme($, 'notify test')).text).toContain('bị lỗi')
   })
@@ -581,6 +581,36 @@ describe('turn-end notification', () => {
     const card = JSON.parse(unb64(argv[9]!))
     expect(card).toMatchObject({ name: FIRE.name, title: FIRE.title, text: 'Xong việc rồi! Quà đã gói.', accent: [...themeAt(0).accent] })
     expect(card.stats.length).toBeGreaterThan(0)
+  })
+
+  test('sound: one of the mod, a file, the Windows one, or none', async ($, on) => {
+    const w = world(on, { files: { '/nhac/ting.mp3': '' } })
+    await start($)
+    const played = async (sound: string) => {
+      expect((await theme($, `notify sound ${sound}`)).text).toContain('Đã đổi sound')
+      w.runs.length = 0
+      await $.turn.complete({ ...TURN, turnId: sound })
+      await w.clock.settle()
+      return JSON.parse(unb64(w.runs[0]![9]!)).sound as string
+    }
+    expect(await played('drop')).toMatch(/[\\/]assets[\\/]sounds[\\/]drop\.wav$/)
+    expect(await played('RANDOM')).toMatch(new RegExp(`(${SOUNDS.join('|')})\\.wav$`))
+    expect(await played('C:\\nhac\\ting.mp3')).toBe('C:\\nhac\\ting.mp3')
+    delete w.files['/nhac/ting.mp3']
+    await $.turn.complete({ ...TURN, turnId: 'gone' })
+    await w.clock.settle()
+    expect(JSON.parse(unb64(w.runs[2]![9]!)).sound).toBe('windows')
+    expect(await played('windows')).toBe('windows')
+    expect(await played('off')).toBe('')
+  })
+
+  test('sound off: the standard toast is silent too', async ($, on) => {
+    const w = world(on, { files: { [IDENTITY_PATH]: '{"style":"windows","sound":"off"}' } })
+    await start($)
+    await theme($, 'noel')
+    await $.turn.complete(TURN)
+    await w.clock.settle()
+    expect(runsFor(w)[0]).toEqual(toastArgv(SYSROOT, TOAST_PATH, themeAt(0).notify, FIRE, 'silent'))
   })
 
   test('a card that cannot show becomes a Windows toast', async ($, on) => {
