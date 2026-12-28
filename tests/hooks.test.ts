@@ -4,21 +4,22 @@ import type { On, RenderElement } from 'claude-code'
 
 import { cardData } from '../hooks/card'
 import { DEFAULT_IDENTITY, TOAST_SCRIPT, parseIdentity, toastArgv } from '../hooks/notify'
-import { THEMES, themeAt, themeIndex } from '../hooks/themes'
-import { JOKES } from '../hooks/verbs'
+import { THEMES, spinnerPhrase, themeAt, themeIndex } from '../hooks/themes'
 
 const PLUGIN = 'theme-hud'
 const COMMAND = 'theme-hud'
 const HOME = '/home/tester'
 const STYLE_PATH = `${HOME}/.claude/theme-hud/style`
 const PIN_PATH = `${HOME}/.claude/theme-hud/pin`
+const SPRITES_PATH = '/plugin/assets/sprites.json'
 const TOAST_PATH = `${HOME}/.claude/theme-hud/toast.ps1`
 const SYSROOT = 'C:\\Windows'
 // On Windows the engine's fs makes `/home/tester/x` into `C:\home\tester\x`;
 // keying the in-memory files by this form keeps the tests the same on any OS.
 const norm = (p: string) => p.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
-// 1791234610 s: 179123461 % 30 = 1 (Halloween); ten seconds later -> 2 (Tết).
 const T0 = 1791234610_000
+// The themes that the clock selects at T0, then 10 s and 20 s later.
+const [NOW, NEXT, THIRD] = [themeIndex(T0), themeIndex(T0 + 10_000), themeIndex(T0 + 20_000)]
 const SURFACES = ['terminal', 'desktop'] as const
 
 type World = {
@@ -110,13 +111,16 @@ const VIEWPORT = { columns: 85, rows: 30 }
 const HINT = '⏵⏵ accept edits on (shift+tab to cycle) · ? for shortcuts'
 
 describe('/theme-hud command and the pin file', () => {
-  test('bare /theme-hud lists all themes and marks the active one', async ($, on) => {
+  test('bare /theme-hud shows the settings; list and find show themes', async ($, on) => {
     world(on)
     await start($)
     const { text } = await theme($, '')
-    for (const t of THEMES) expect(text).toContain(t.name)
     expect(text).toContain('tự xoay')
-    expect(text).toMatch(/▶ 2\. .*Halloween {2}← đang hiện/)
+    expect(text).toContain(`Đang hiện: ${NOW + 1} ${label(NOW)}`)
+    expect(text.split('\n').length).toBeLessThan(16)
+    const list = (await theme($, 'list')).text
+    for (const t of THEMES) expect(list).toContain(t.name)
+    expect((await theme($, 'find noel')).text).toContain('1 🎅 Noel')
   })
 
   test('the built-in /theme is left to the engine', async ($, on) => {
@@ -147,7 +151,7 @@ describe('/theme-hud command and the pin file', () => {
   test('an unknown theme writes nothing', async ($, on) => {
     const w = world(on)
     await start($)
-    expect((await theme($, 'nope')).text).toContain('Không có chủ đề "nope"')
+    expect((await theme($, 'nope')).text).toContain('Không có chủ đề nào chứa "nope"')
     expect(w.writes).toHaveLength(0)
   })
 
@@ -175,7 +179,7 @@ describe('/theme-hud command and the pin file', () => {
     await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'StatusLine', props: { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 140 } })
     expect(String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')).toBe('♨ --\nmy-app')
     expect((await theme($, 'layout nope')).text).toContain('Không có thành phần')
-    expect((await theme($, 'layout reset')).text).toContain('model effort')
+    expect((await theme($, 'layout reset')).text).toBe('Đã đổi bố cục: model folder branch cost time speed context session week cache')
   })
 
   test('a failed write reports it and keeps the theme', async ($, on) => {
@@ -183,10 +187,10 @@ describe('/theme-hud command and the pin file', () => {
     await start($)
     expect((await theme($, 'noel')).text).toContain('Không ghi được file pin')
     await mode($)
-    expect(w.seen.SessionMode.modes).toEqual([label(1)])
+    expect(w.seen.SessionMode.modes).toEqual([label(NOW)])
   })
 
-  for (const [content, want] of [['4', 4], ['4\n', 4], ['0', 0], ['30', 1], ['abc', 1], ['', 1], [' 2', 1], ['1234567890', 1]] as const) {
+  for (const [content, want] of [['4', 4], ['4\n', 4], ['0', 0], ['499', 499], ['500', NOW], ['abc', NOW], ['', NOW], [' 2', NOW], ['1234567890', NOW]] as const) {
     test(`pin file ${JSON.stringify(content)} read at session.start -> ${themeAt(want).name}`, async ($, on) => {
       const w = world(on, { files: { [PIN_PATH]: content } })
       await start($)
@@ -210,7 +214,7 @@ describe('the 10 s tick (mocked clock)', () => {
     await mode($)
     await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'PromptHint', props: { isDraft: false, isWorking: false, hint: HINT } })
     const turn = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'TurnDuration', props: { word: 'Baked', durationMs: 3000 }, requestId: 'turn-1' })
-    expect(w.seen.SessionMode.modes).toEqual([label(1)])
+    expect(w.seen.SessionMode.modes).toEqual([label(NOW)])
     const modeDraws = w.draws.SessionMode ?? 0
     const turnDraws = () => w.logs.filter(l => l === 'spy TurnDuration turn-1').length
     expect(turnDraws()).toBe(1)
@@ -219,23 +223,23 @@ describe('the 10 s tick (mocked clock)', () => {
     expect(w.draws.SessionMode).toBe(modeDraws)
 
     await w.clock.advance(1)
-    expect(w.seen.SessionMode.modes).toEqual([label(2)])
-    expect(w.seen.PromptHint.tail).toBe(`  ${themeAt(2).icons[1]} ${themeAt(2).hint}`)
+    expect(w.seen.SessionMode.modes).toEqual([label(NEXT)])
+    expect(w.seen.PromptHint.tail).toBe(`  ${themeAt(NEXT).icons[1]} ${themeAt(NEXT).hint}`)
     expect(w.draws.SessionMode).toBe(modeDraws + 1)
 
     await w.clock.advance(10_000)
-    expect(w.seen.SessionMode.modes).toEqual([label(3)])
+    expect(w.seen.SessionMode.modes).toEqual([label(THIRD)])
     expect(turnDraws()).toBe(1)
-    expect(await turn.find({ type: 'Text', text: `${themeAt(1).done} trong 3s` })).toBeDefined()
+    expect(await turn.find({ type: 'Text', text: `${themeAt(NOW).done} trong 3s` })).toBeDefined()
   })
 
   test('the timer runs even when the command registration is refused', async ($, on) => {
     const w = world(on, { now: T0 + 9_000, refuseRegister: true })
     await start($)
     await mode($)
-    expect(w.seen.SessionMode.modes).toEqual([label(1)])
+    expect(w.seen.SessionMode.modes).toEqual([label(NOW)])
     await w.clock.advance(1_000)
-    expect(w.seen.SessionMode.modes).toEqual([label(2)])
+    expect(w.seen.SessionMode.modes).toEqual([label(NEXT)])
   })
 
   test('a repeated session.start keeps a single timer chain', async ($, on) => {
@@ -245,9 +249,9 @@ describe('the 10 s tick (mocked clock)', () => {
     await mode($)
     const reads = w.reads
     await w.clock.advance(1_000)
-    expect(w.reads).toBe(reads + 3) // the pin, the style and the layout
+    expect(w.reads).toBe(reads + 6) // the pin and the five settings
     await w.clock.advance(10_000)
-    expect(w.reads).toBe(reads + 6)
+    expect(w.reads).toBe(reads + 12)
   })
 
   test('the tick picks up a pin written by another session', async ($, on) => {
@@ -272,7 +276,7 @@ describe('components (pinned to Noel)', () => {
     const word: string = w.seen.Spinner.word
     const [icon, ...rest] = word.split(' ')
     expect(themeAt(0).icons).toContain(icon)
-    expect([...themeAt(0).verbs, ...JOKES]).toContain(rest.join(' '))
+    expect(rest.join(' ')).toBe(spinnerPhrase(themeAt(0), 'Sauteing', { turnStartMs: T0, nowMs: T0, isSpicy: true }))
     expect(w.seen.Spinner.suffix).toBe('…')
     expect(w.seen.Spinner.mode).toBe('responding')
     await ui.redraw({ ...SPINNER, mode: 'tool-use' })
@@ -304,12 +308,43 @@ describe('components (pinned to Noel)', () => {
     expect(await second.find({ type: 'Text', text: '🐉 Ăn Tết xong trong 4s' })).toBeDefined()
   })
 
-  test('nothing is drawn above the prompt', async ($, on) => {
+  const BAND = { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 80, isCollapsed: false, scroll: { offset: 0, bodyRows: 9 }, view: {} }
+  const band = ($: any, props: object = {}) => $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'AbovePrompt', props: { ...BAND, ...props } })
+  const underlay = ($: any, columns = 80) => $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'Underlay', props: { columns, rows: 30, isWorking: false } })
+
+  test('scenes are off at first: nothing is drawn above the prompt', async ($, on) => {
     world(on)
     await start($)
-    const BAND = { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 80, isCollapsed: false, scroll: { offset: 0, bodyRows: 9 }, view: {} }
-    const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'AbovePrompt', props: BAND })
+    const ui = await band($)
     expect(await ui.drawn()).toMatchObject({ type: 'Text', children: ['ENGINE AbovePrompt'] })
+  })
+
+  test('scene: big is always tall, auto only while Claude works, a low window gets none', async ($, on) => {
+    const w = world(on)
+    w.files[SPRITES_PATH] = '{}'
+    await start($)
+    expect((await theme($, 'scene big')).text).toBe('Đã đổi cảnh pixel: big.')
+    expect(await (await band($)).find({ type: 'Raster' })).toMatchObject({ props: { columns: 80, rows: 7 } })
+    expect(await (await band($, { maxRows: 5 })).find({ type: 'Raster' })).toBeUndefined()
+    await theme($, 'scene auto')
+    expect(await (await band($)).find({ type: 'Raster' })).toBeUndefined()
+    expect(await (await band($, { isWorking: true })).find({ type: 'Raster' })).toMatchObject({ props: { rows: 4 } })
+    expect((await theme($, 'scene huge')).text).toContain('off | auto | slim | big')
+  })
+
+  test('frame: one row with the two icons, in each style; off draws nothing', async ($, on) => {
+    world(on)
+    await start($)
+    await theme($, 'noel')
+    for (const frame of ['trip', 'wave', 'tags']) {
+      await theme($, `frame ${frame}`)
+      const ui = await underlay($)
+      expect(await ui.find({ type: 'Raster' }), frame).toMatchObject({ props: { columns: 80, rows: 1 } })
+      expect(await ui.find({ type: 'Text', text: '🎁' }), frame).toBeDefined()
+    }
+    expect(await (await underlay($, 40)).find({ type: 'Raster' })).toBeUndefined()
+    await theme($, 'frame off')
+    expect(await (await underlay($)).find({ type: 'Raster' })).toBeUndefined()
   })
 
   for (const surface of SURFACES) {
@@ -428,9 +463,9 @@ describe('output speed on the status line', () => {
     await $.turn.start({ text: 'hi', turnId: 't1' })
     const live: string[] = []
     for await (const _c of $.turn.step({ turnId: 't1', index: 0, model: 'm', messageCount: 1 })) live.push(shown())
-    expect(live.at(-1)).toMatch(/\| ~\d+ tok\/s\n/)
+    expect(live.at(-1)).toMatch(/\| ~\d+ tok\/s \|/)
     await ui.redraw({ ...props, isWorking: false })
-    expect(shown()).toContain('| 60 tok/s\n')
+    expect(shown()).toContain('| 60 tok/s |')
     expect(shown()).toContain('| ♨ 75%')
   })
 })
@@ -453,7 +488,7 @@ describe('output speed of a response that arrives in one burst', () => {
     await w.clock.settle()
     for await (const _c of $.turn.step({ turnId: 't1', index: 0, model: 'm', messageCount: 1 })) { /* drain */ }
     await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'StatusLine', props: { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 140 } })
-    expect(String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')).toContain('| 64 tok/s\n')
+    expect(String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')).toContain('| 64 tok/s |')
   })
 })
 

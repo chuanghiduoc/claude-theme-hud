@@ -5,7 +5,8 @@ export const PARTS = ['model', 'effort', 'folder', 'branch', 'cost', 'time', 'sp
 export type Part = (typeof PARTS)[number]
 export type Layout = ReadonlyArray<readonly Part[]>
 
-export const DEFAULT_LAYOUT: Layout = [
+export const DEFAULT_LAYOUT: Layout = [['model', 'folder', 'branch', 'cost', 'time', 'speed', 'context', 'session', 'week', 'cache']]
+export const TWO_ROWS: Layout = [
   ['model', 'effort', 'folder', 'branch', 'cost', 'time', 'speed'],
   ['context', 'session', 'week', 'cache'],
 ]
@@ -18,7 +19,7 @@ const LABELS: Record<Part, string> = {
 const USAGE = [
   'Đặt cả bố cục: /theme-hud layout model folder branch / context week cache   (dấu / là xuống hàng, không ghi là ẩn)',
   'Chuyển chỗ: /theme-hud layout move cache 1 2   (hàng 1, vị trí 2; bỏ vị trí thì xuống cuối hàng)',
-  'Tất cả trên một hàng: /theme-hud layout one   (terminal hẹp thì tự thu gọn)',
+  'Một hàng gọn: /theme-hud layout one · Hai hàng có thanh: /theme-hud layout two',
   'Ẩn, hiện: /theme-hud layout hide cost · /theme-hud layout show cost · Về mặc định: /theme-hud layout reset',
 ].join('\n')
 
@@ -70,7 +71,7 @@ const move = (layout: Layout, part: Part, [row, position]: readonly string[]): L
 
 const show = (layout: Layout, part: Part): Layout => {
   if (layout.some(row => row.includes(part))) return layout
-  const home = DEFAULT_LAYOUT.findIndex(row => row.includes(part)) + 1
+  const home = TWO_ROWS.findIndex(row => row.includes(part)) + 1
   return place(layout, part, Math.min(home, layout.length))
 }
 
@@ -89,6 +90,7 @@ export const changeLayout = (layout: Layout, args: string): Layout | string => {
   }
   if (verb === 'reset') return DEFAULT_LAYOUT
   if (verb === 'one') return [layout.flat()]
+  if (verb === 'two') return TWO_ROWS
   if (verb !== 'hide' && verb !== 'show' && verb !== 'move') return parseLayout(args)
   const part = findPart(name)
   if (part === undefined) return `Không có thành phần "${name}". Có: ${PARTS.join(', ')}.`

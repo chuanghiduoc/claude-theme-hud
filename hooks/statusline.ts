@@ -84,7 +84,7 @@ const bar = (label: string, pct: number, cells: number): string => {
 const hitColor = (pct: number) => (pct >= GOOD_HIT_PCT ? GREEN : pct >= FAIR_HIT_PCT ? YELLOW : RED)
 
 /** "♨ 97% · 58m": the share read from the cache, and the time until it expires. */
-const cacheText = (cacheHit: number | undefined, cache: SessionUsage['promptCache'], nowMs: number): string => {
+export const cacheText = (cacheHit: number | undefined, cache: SessionUsage['promptCache'], nowMs: number): string => {
   const left = (cache?.expiresAt ?? 0) - nowMs
   if (cache && left <= 0) return paint(DIM, `${CACHE_ICON} nguội`)
   const pct = cacheHit === undefined ? undefined : Math.round(cacheHit * 100)
@@ -137,7 +137,8 @@ export const statusText = (figures: Figures, theme: Theme, { nowMs, columns, lay
     const texts = partTexts(figures, theme, nowMs, detail)
     return layout.map(parts => parts.map(part => texts[part]).filter((text): text is string => text !== undefined && text !== ''))
   }
-  const details = columns >= WIDE_COLUMNS ? DETAILS : DETAILS.slice(1)
+  // One row holds figures alone; the bars and their labels need the room of a second one.
+  const details = layout.length === 1 ? DETAILS.slice(3) : columns >= WIDE_COLUMNS ? DETAILS : DETAILS.slice(1)
   const fitting = details.map(rowsAt).find(rows => rows.every(parts => width(parts.join(SEPARATOR)) <= room))
   return (fitting ?? rowsAt(SHORTEST)).flatMap(parts => wrap(parts, room)).join('\n')
 }

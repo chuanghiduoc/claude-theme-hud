@@ -1,24 +1,30 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { THEMES, THEME_SECS, formatDuration, formatTokPerSec, parsePinText, parseStyle, parseTheme, pick, spinnerPhrase, themeIndex } from '../hooks/themes'
-import { JOKES } from '../hooks/verbs'
+import { SCENES } from '../hooks/scenes'
+import { THEMES, THEME_SECS, findThemes, formatDuration, formatTokPerSec, parsePinText, parseStyle, parseTheme, pick, shortVerbs, spinnerPhrase, themeIndex } from '../hooks/themes'
+import { DID, JOKES, SPICY, TAILS, WHEN, WHO } from '../hooks/verbs'
 
-// [epoch seconds, theme index] with THEME_SECS=10 and 30 themes.
+// [epoch seconds, theme index] with THEME_SECS=10, 500 themes and a step of 211.
 const EPOCHS: ReadonlyArray<readonly [number, number]> = [
-  [0, 0], [9, 0], [10, 1], [299, 29], [300, 0],
-  [1791234610, 1], [1791234619, 1], [1791234620, 2],
+  [0, 0], [9, 0], [10, 211], [20, 422], [30, 133], [4999, 289], [5000, 0],
+  [1791234610, 271], [1791234619, 271], [1791234620, 482],
 ]
 
 describe('theme index', () => {
-  test('30 themes, 10 s; icons the status line can swap', () => {
+  test('500 themes, 10 s; icons of one character, and a scene for each', () => {
     expect(THEME_SECS).toBe(10)
-    expect(THEMES).toHaveLength(30)
-    expect(new Set(THEMES.map(t => t.icons[0])).size).toBe(THEMES.length)
+    expect(THEMES).toHaveLength(500)
+    expect(new Set(THEMES.map(t => t.name)).size).toBe(THEMES.length)
     for (const t of THEMES) {
       expect(new Set(t.icons).size).toBe(4)
       for (const icon of t.icons) expect(Array.from(icon)).toHaveLength(1) // no U+FE0F
+      expect(SCENES[t.scene]).toBeDefined()
       for (const c of t.accent) expect(c).toMatch(/^#[0-9a-f]{6}$/)
     }
+  })
+
+  test('each theme gets its turn', () => {
+    expect(new Set(THEMES.map((_, i) => themeIndex(i * THEME_SECS * 1000))).size).toBe(THEMES.length)
   })
 
   test('the clock selects the theme (any millisecond within the second)', () => {
@@ -42,7 +48,7 @@ describe('theme index', () => {
     expect(parsePinText('0')).toBe(0)
     expect(parsePinText('6\n')).toBe(6)
     expect(parsePinText('06')).toBe(6)
-    for (const bad of ['', '30', '-1', ' 2', 'abc', '1234567890', '2 ']) expect(parsePinText(bad), bad).toBeNull()
+    for (const bad of ['', '500', '-1', ' 2', 'abc', '1234567890', '2 ']) expect(parsePinText(bad), bad).toBeNull()
   })
 
   test('Date is available in the hooks environment', () => {
@@ -55,7 +61,7 @@ describe('helpers', () => {
     expect(parseTheme('1')).toBe(0)
     expect(parseTheme('7')).toBe(6)
     expect(parseTheme('0')).toBeUndefined()
-    expect(parseTheme('31')).toBeUndefined()
+    expect(parseTheme('501')).toBeUndefined()
     expect(parseTheme('ca phe')).toBe(10)
     expect(parseTheme('Tết')).toBe(2)
     expect(parseTheme('tet')).toBe(2)
@@ -76,16 +82,39 @@ describe('helpers', () => {
     expect(verbs).toContain(pick(verbs, 'Baking', 7))
   })
 
-  test('phrases: no duplicate, and each one can be shown', () => {
-    const everything = [...JOKES, ...THEMES.flatMap(t => t.verbs)]
+  test('findThemes ignores accents', () => {
+    expect(findThemes('ca phe')).toContain(10)
+    expect(findThemes('zzzz')).toHaveLength(0)
+  })
+
+  test('phrases: no duplicate, more than 8,500 written by hand', () => {
+    const everything = [...JOKES, ...SPICY, ...THEMES.flatMap(t => t.verbs)]
     expect(new Set(everything).size).toBe(everything.length)
-    const shown = new Set<string>()
-    for (let turn = 0; turn < 40_000; turn++) shown.add(spinnerPhrase(THEMES[0], 'Baking', turn * 61_237, turn * 61_237))
-    expect(shown.size).toBe(JOKES.length + THEMES[0].verbs.length)
+    expect(everything.length).toBeGreaterThan(8_500)
+    expect(WHO.length * DID.length * WHEN.length).toBeGreaterThan(100_000)
+    for (const t of THEMES) expect(shortVerbs(t).length, t.name).toBeGreaterThan(0)
+    for (const tail of TAILS) expect(tail).toMatch(/^[, ]/)
+  })
+
+  const shown = (i: number, isSpicy: boolean, turns = 20_000) => {
+    const all = new Set<string>()
+    for (let turn = 0; turn < turns; turn++) all.add(spinnerPhrase(THEMES[i] ?? THEMES[0], 'Baking', { turnStartMs: turn * 61_237, nowMs: turn * 61_237, isSpicy }))
+    return all
+  }
+  const isSpicyShown = (all: Set<string>) => SPICY.some(phrase => all.has(phrase))
+
+  test('each written phrase can be shown', () => {
+    const all = shown(0, true, 150_000)
+    for (const phrase of [...THEMES[0].verbs, ...JOKES, ...SPICY]) expect(all.has(phrase), phrase).toBe(true)
+  })
+
+  test('innuendo: never when off, never in a theme about school or children', () => {
+    expect(isSpicyShown(shown(0, false))).toBe(false)
+    for (const name of ['truong hoc', 'em be', 'lop mau giao']) expect(isSpicyShown(shown(parseTheme(name) ?? 0, true)), name).toBe(false)
   })
 
   test('a phrase stays for 10 s, then changes', () => {
-    const at = (ms: number) => spinnerPhrase(THEMES[0], 'Baking', 5_000, 5_000 + ms)
+    const at = (ms: number) => spinnerPhrase(THEMES[0], 'Baking', { turnStartMs: 5_000, nowMs: 5_000 + ms, isSpicy: true })
     expect(at(9_999)).toBe(at(0))
     expect(new Set([0, 1, 2, 3, 4, 5].map(i => at(i * 10_000))).size).toBeGreaterThan(3)
   })

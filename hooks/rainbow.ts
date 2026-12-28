@@ -28,13 +28,14 @@ const swing = (x: number, period: number) => (1 - Math.cos((2 * Math.PI * x) / p
 const hslToRgb = (hue: number, saturation: number, lightness: number): Rgb => {
   const reach = saturation * Math.min(lightness, 1 - lightness)
   const at = (offset: number) => {
-    const k = (offset + hue * 12) % 12
+    const k = (((offset + hue * 12) % 12) + 12) % 12
     return 255 * (lightness - reach * Math.max(-1, Math.min(k - 3, 9 - k, 1)))
   }
   return [at(0), at(8), at(4)]
 }
 
-const colorAt = (style: Style, theme: number, position: number, epochSec: number): Rgb => {
+/** The color of one character. `position` counts characters, moving ones included. */
+export const colorAt = (style: Style, theme: number, position: number, epochSec: number): Rgb => {
   switch (style) {
     case 'rainbow':
       return hslToRgb(position / RAINBOW_CHARS, SATURATION, LIGHTNESS + BREATH_LIGHTNESS * swing(epochSec, BREATH_SECS))

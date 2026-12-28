@@ -1,6 +1,10 @@
 // The one table of themes. Use only two-column emoji with no U+FE0F.
 
-import { JOKES, VERBS } from './verbs'
+import { CATALOG } from './catalog'
+import { DID, JOKES, SPICY, TAILS, VERBS, WHEN, WHO } from './verbs'
+
+/** The pixel scenes, by the name of the theme each one was drawn for. */
+export type SceneName = keyof typeof VERBS
 
 export type Theme = {
   name: string
@@ -16,11 +20,15 @@ export type Theme = {
   notify: string
   /** Short tail on the prompt hint line. */
   hint: string
+  scene: SceneName
+  /** Icons (by position) of the one who walks along the context bar, and of its goal. */
+  hero: 0 | 1 | 2 | 3
+  goal: 0 | 1 | 2 | 3
 }
 
 export const THEME_SECS = 10
 
-export const THEMES: readonly [Theme, ...Theme[]] = [
+const FIRST_THEMES: readonly [Theme, ...Theme[]] = [
   {
     name: 'Noel',
     icons: ['🎅', '⛄', '🔔', '🎁'],
@@ -29,6 +37,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Gói xong',
     notify: '🎁 Xong việc rồi! Quà đã gói.',
     hint: 'ho ho ho',
+    scene: 'Noel',
+    hero: 0,
+    goal: 3,
   },
   {
     name: 'Halloween',
@@ -38,6 +49,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Hú hồn xong',
     notify: '👻 Xong rồi! Không con bug nào dọa được ta.',
     hint: 'boo!',
+    scene: 'Halloween',
+    hero: 1,
+    goal: 0,
   },
   {
     name: 'Tết',
@@ -47,6 +61,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Ăn Tết xong',
     notify: '🧧 Xong rồi! Lì xì một build xanh.',
     hint: 'chúc mừng năm mới',
+    scene: 'Tết',
+    hero: 3,
+    goal: 0,
   },
   {
     name: 'Trung thu',
@@ -56,6 +73,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Phá cỗ xong',
     notify: '🥮 Xong rồi, mời miếng bánh nướng!',
     hint: 'rước đèn ông sao',
+    scene: 'Trung thu',
+    hero: 3,
+    goal: 0,
   },
   {
     name: 'Valentine',
@@ -65,6 +85,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Tỏ tình xong',
     notify: '💌 Xong rồi! Code này viết bằng cả trái tim.',
     hint: 'thả thính compiler',
+    scene: 'Valentine',
+    hero: 2,
+    goal: 0,
   },
   {
     name: 'Mùa hè',
@@ -74,6 +97,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Tắm biển xong',
     notify: '🍉 Xong rồi, nghỉ tay ăn miếng dưa!',
     hint: 'đi biển thôi',
+    scene: 'Mùa hè',
+    hero: 3,
+    goal: 0,
   },
   {
     name: 'Vũ trụ',
@@ -83,6 +109,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Hạ cánh xong',
     notify: '🚀 Xong rồi! Houston, không có vấn đề gì.',
     hint: 'tới vô cực và xa hơn',
+    scene: 'Vũ trụ',
+    hero: 0,
+    goal: 3,
   },
   {
     name: 'Hacker',
@@ -92,6 +121,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Hack xong',
     notify: '💻 Xong rồi! Đã vào được mainframe.',
     hint: 'sudo make me a sandwich',
+    scene: 'Hacker',
+    hero: 1,
+    goal: 0,
   },
   {
     name: 'Mèo',
@@ -101,6 +133,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Meo xong',
     notify: '🐱 Meo! Xong rồi, cho xin miếng pate.',
     hint: 'meo meo meo',
+    scene: 'Mèo',
+    hero: 0,
+    goal: 2,
   },
   {
     name: 'Phở',
@@ -110,6 +145,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Húp xong',
     notify: '🍜 Xong rồi! Phở nóng, mời ra ăn.',
     hint: 'một tô tái nạm gầu',
+    scene: 'Phở',
+    hero: 1,
+    goal: 0,
   },
   {
     name: 'Cà phê',
@@ -119,6 +157,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Uống xong',
     notify: '☕ Xong rồi! Nghỉ tay làm ly nâu đá.',
     hint: 'thêm một ly nữa',
+    scene: 'Cà phê',
+    hero: 1,
+    goal: 0,
   },
   {
     name: 'Bóng đá',
@@ -128,6 +169,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Ghi bàn',
     notify: '⚽ VÀOOO! Xong rồi, 1-0 cho đội nhà.',
     hint: 'vô địch!',
+    scene: 'Bóng đá',
+    hero: 0,
+    goal: 1,
   },
   {
     name: 'Đại dương',
@@ -137,6 +181,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Lặn xong',
     notify: '🐙 Xong rồi! Vớt được ngọc rồi nè.',
     hint: 'cá mập cắn cáp',
+    scene: 'Đại dương',
+    hero: 1,
+    goal: 0,
   },
   {
     name: 'Nông trại',
@@ -146,6 +193,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Gặt xong',
     notify: '🐮 Ụm bò! Xong rồi, mời ra thu hoạch.',
     hint: 'được mùa bug',
+    scene: 'Nông trại',
+    hero: 1,
+    goal: 3,
   },
   {
     name: 'Chó',
@@ -155,6 +205,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Gâu xong',
     notify: '🐶 Gâu! Xong rồi, xoa đầu đi.',
     hint: 'ai là bé ngoan',
+    scene: 'Chó',
+    hero: 2,
+    goal: 1,
   },
   {
     name: 'Game',
@@ -164,6 +217,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Phá đảo',
     notify: '🎮 Xong rồi! Qua màn, đã save game.',
     hint: 'bấm Start',
+    scene: 'Game',
+    hero: 0,
+    goal: 1,
   },
   {
     name: 'Âm nhạc',
@@ -173,6 +229,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Diễn xong',
     notify: '🎤 Xong rồi! Xin một tràng pháo tay.',
     hint: 'một hai ba bốn',
+    scene: 'Âm nhạc',
+    hero: 0,
+    goal: 3,
   },
   {
     name: 'Công trường',
@@ -182,6 +241,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Xây xong',
     notify: '🚧 Xong rồi! Mời chủ nhà nghiệm thu.',
     hint: 'đội mũ bảo hộ vào',
+    scene: 'Công trường',
+    hero: 3,
+    goal: 1,
   },
   {
     name: 'Đi phượt',
@@ -191,6 +253,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Tới nơi',
     notify: '🛵 Xong rồi! Tới nơi, gạt chân chống.',
     hint: 'còn 5 cây nữa',
+    scene: 'Đi phượt',
+    hero: 0,
+    goal: 3,
   },
   {
     name: 'Phim ảnh',
@@ -200,6 +265,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Đóng máy',
     notify: '🎬 Cắt! Xong rồi, đúp này đạt.',
     hint: 'diễn sâu vào',
+    scene: 'Phim ảnh',
+    hero: 1,
+    goal: 0,
   },
   {
     name: 'Khủng long',
@@ -209,6 +277,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Gầm xong',
     notify: '🦖 Gràooo! Xong trước khi tuyệt chủng.',
     hint: 'tay ngắn code dài',
+    scene: 'Khủng long',
+    hero: 0,
+    goal: 3,
   },
   {
     name: 'Cổ tích',
@@ -218,6 +289,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Hoá phép xong',
     notify: '🧚 Xong rồi! Hạnh phúc mãi mãi về sau.',
     hint: 'ngày xửa ngày xưa',
+    scene: 'Cổ tích',
+    hero: 0,
+    goal: 1,
   },
   {
     name: 'Cướp biển',
@@ -227,6 +301,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Cướp xong',
     notify: '💎 Xong rồi! Kho báu đã lên tàu.',
     hint: 'arrr!',
+    scene: 'Cướp biển',
+    hero: 0,
+    goal: 2,
   },
   {
     name: 'Phòng gym',
@@ -236,6 +313,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Tập xong',
     notify: '💪 Xong rồi! Nghỉ giữa hiệp nào.',
     hint: 'thêm một cái nữa',
+    scene: 'Phòng gym',
+    hero: 3,
+    goal: 1,
   },
   {
     name: 'Trường học',
@@ -245,6 +325,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Nộp bài',
     notify: '🎓 Xong rồi! Mời cô chấm điểm.',
     hint: 'còn năm phút',
+    scene: 'Trường học',
+    hero: 2,
+    goal: 0,
   },
   {
     name: 'Nhậu',
@@ -254,6 +337,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Cạn ly',
     notify: '🍻 Dzô! Xong rồi, trăm phần trăm.',
     hint: 'một hai ba dzô',
+    scene: 'Nhậu',
+    hero: 3,
+    goal: 2,
   },
   {
     name: 'Đám cưới',
@@ -263,6 +349,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Rước dâu xong',
     notify: '💍 Xong rồi! Trăm năm hạnh phúc.',
     hint: 'bao giờ tới lượt',
+    scene: 'Đám cưới',
+    hero: 1,
+    goal: 3,
   },
   {
     name: 'Vườn cây',
@@ -272,6 +361,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Hái xong',
     notify: '🌻 Xong rồi! Cây đã ra hoa.',
     hint: 'đừng tưới nhiều quá',
+    scene: 'Vườn cây',
+    hero: 2,
+    goal: 0,
   },
   {
     name: 'Thám tử',
@@ -281,6 +373,9 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Phá án xong',
     notify: '🔍 Xong rồi! Hung thủ là DNS.',
     hint: 'sự thật chỉ có một',
+    scene: 'Thám tử',
+    hero: 2,
+    goal: 3,
   },
   {
     name: 'Rừng xanh',
@@ -290,8 +385,29 @@ export const THEMES: readonly [Theme, ...Theme[]] = [
     done: 'Săn xong',
     notify: '🐯 Xong rồi! Vua rừng đã duyệt.',
     hint: 'khỉ đang gõ phím',
+    scene: 'Rừng xanh',
+    hero: 0,
+    goal: 3,
   },
 ]
+
+/** The themes that the scenes were drawn for. */
+export const SCENE_THEMES: ReadonlySet<string> = new Set(FIRST_THEMES.map(theme => theme.name))
+
+const isSceneName = (name: string): name is SceneName => Object.hasOwn(VERBS, name)
+
+const parseThemeLine = (line: string): Theme => {
+  const [name, iconText = '', colors = '', done, news, hint, scene = '', phrases = ''] = line.split('|')
+  const [a, b, c, d] = Array.from(iconText)
+  const [from, to] = colors.split(' ')
+  const [verb, ...verbs] = phrases.split(';')
+  if (!name || !a || !b || !c || !d || !from || !to || !done || !news || !hint || !verb || !isSceneName(scene)) {
+    throw new Error(`theme-hud: a bad line in catalog.ts: ${line.slice(0, 60)}`)
+  }
+  return { name, icons: [a, b, c, d], accent: [from, to], verbs: [verb, ...verbs], done, notify: `${a} ${news}`, hint, scene, hero: 0, goal: 3 }
+}
+
+export const THEMES: readonly [Theme, ...Theme[]] = [...FIRST_THEMES, ...CATALOG.trim().split('\n').map(parseThemeLine)]
 
 /** The theme at `i` (always defined: out-of-range falls back to the first). */
 export const themeAt = (i: number): Theme => THEMES[i] ?? THEMES[0]
@@ -319,9 +435,12 @@ export const DEFAULT_STYLE: Style = 'rainbow'
 
 export const parseStyle = (text: string): Style | undefined => STYLES.find(s => s === text.trim().toLowerCase())
 
+// Neighbors in the table are alike, so the clock steps over it. A prime, so each theme gets its turn.
+const THEME_STEP = 211
+
 /** The pinned theme, or the one the clock selects. */
 export const themeIndex = (epochMs: number, pin?: number | null): number =>
-  isPin(pin) ? pin : Math.floor(Math.floor(epochMs / 1000) / THEME_SECS) % THEMES.length
+  isPin(pin) ? pin : (Math.floor(Math.floor(epochMs / 1000) / THEME_SECS) * THEME_STEP) % THEMES.length
 
 /** Stable pick from `list` for a seed string (the engine's per-turn word). */
 export const pick = <T,>(list: readonly [T, ...T[]], seed: string, salt = 0): T => {
@@ -337,13 +456,44 @@ export const pick = <T,>(list: readonly [T, ...T[]], seed: string, salt = 0): T 
 
 const PHRASE_MS = 10_000
 
+const MIX_WORDS = 7
+/** The phrases of the theme that can take an ending of `TAILS`. */
+export const shortVerbs = (theme: Theme): readonly string[] => theme.verbs.filter(verb => !verb.includes(',') && verb.split(' ').length <= MIX_WORDS)
+
+const withTail = (theme: Theme, seed: string): string => {
+  const [first = theme.verbs[0], ...rest] = shortVerbs(theme)
+  return pick([first, ...rest], seed, 7) + pick(TAILS, seed, 13)
+}
+const absurd = (seed: string): string => `${pick(WHO, seed, 7)} ${pick(DID, seed, 13)} ${pick(WHEN, seed, 29)}`
+
+// Themes about children and school never show a double meaning.
+const CHILD_THEMES: ReadonlySet<string> = new Set([
+  'Em bé', 'Tuổi dậy thì', 'Anh em trong nhà', 'Lớp mẫu giáo', 'Ra chơi', 'Tiết thể dục', 'Quốc tế Thiếu nhi', 'Cầu trượt', 'Lì xì',
+  'Nhảy dây', 'Trốn tìm', 'Bắn bi', 'Ô ăn quan', 'Thả diều', 'Con quay', 'Cúp học', 'Bánh sinh nhật', 'Lego', 'Doraemon', 'Hoạt hình',
+  'Naruto', 'Bắt Pokemon', 'Conan', 'Mẹ', 'Bố', 'Bà ngoại', 'Tấm Cám', 'Công viên giải trí', 'Sở thú',
+])
+const isForChildren = (theme: Theme) => theme.scene === 'Trường học' || CHILD_THEMES.has(theme.name)
+
+type Source = 'verbs' | 'jokes' | 'tail' | 'absurd' | 'spicy'
+// How often each kind of phrase comes: the written ones first.
+const SOURCES: readonly [Source, ...Source[]] = ['verbs', 'verbs', 'verbs', 'verbs', 'jokes', 'jokes', 'jokes', 'jokes', 'tail', 'absurd', 'absurd', 'spicy']
+
+export type PhraseTime = { turnStartMs: number; nowMs: number; isSpicy: boolean }
+
 /**
- * The spinner phrase: a joke or a phrase of the theme, half each. It is stable for
- * PHRASE_MS, then another one follows. `turnStartMs` makes each turn different.
+ * The spinner phrase: one of the theme or a joke. It is stable for PHRASE_MS,
+ * then another one follows. `turnStartMs` makes each turn different.
  */
-export const spinnerPhrase = (theme: Theme, word: string, turnStartMs: number, nowMs: number): string => {
+export const spinnerPhrase = (theme: Theme, word: string, { turnStartMs, nowMs, isSpicy }: PhraseTime): string => {
   const seed = `${Math.floor((nowMs - turnStartMs) / PHRASE_MS)}:${turnStartMs}:${word}`
-  return pick([theme.verbs, JOKES], seed, 3) === JOKES ? pick(JOKES, seed, 7) : pick(theme.verbs, seed, 7)
+  const source = pick(SOURCES, seed, 3)
+  switch (source) {
+    case 'verbs': return pick(theme.verbs, seed, 7)
+    case 'jokes': return pick(JOKES, seed, 7)
+    case 'tail': return withTail(theme, seed)
+    case 'absurd': return absurd(seed)
+    case 'spicy': return pick(isSpicy && !isForChildren(theme) ? SPICY : JOKES, seed, 7)
+  }
 }
 
 /**
@@ -379,4 +529,10 @@ export const parseTheme = (arg: string): number | undefined => {
   }
   const i = THEMES.findIndex(t => fold(t.name) === fold(a))
   return i < 0 ? undefined : i
+}
+
+/** The themes whose name holds the text, by index: `banh` finds each cake. */
+export const findThemes = (text: string): readonly number[] => {
+  const wanted = fold(text)
+  return THEMES.flatMap((theme, i) => (fold(theme.name).includes(wanted) ? [i] : []))
 }

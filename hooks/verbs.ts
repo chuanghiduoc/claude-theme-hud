@@ -1193,9 +1193,810 @@ Lời giải nằm trong nồi canh
 Múc lời giải ra bát
 Mời bạn nếm thử
 Khoan, còn nóng
+Đánh răng xong uống nước cam
+Quên mất đang định làm gì
+Đi vào phòng quên vào làm chi
+Đi ra, nhớ lại, đi vào, quên tiếp
+Tìm điện thoại bằng đèn pin điện thoại
+Gọi điện hỏi điện thoại mình ở đâu
+Tìm kính khi đang đeo kính
+Đẩy cửa có chữ kéo
+Kéo cửa có chữ đẩy
+Vẫy tay với người vẫy người khác
+Nói chào buổi sáng lúc bảy giờ tối
+Trả lời bạn cũng vậy khi bồi bàn chúc ngon miệng
+Ợ một cái ra ý tưởng
+Ý tưởng dở, ợ lại
+Ngứa lưng đúng chỗ không với tới
+Gãi lưng vào khung cửa như gấu
+Nằm nghĩ cách dậy
+Dậy nghĩ cách nằm
+Đặt báo thức để tắt báo thức
+Ngủ trưa thức dậy không biết năm nào
+Mặt in hằn hoa văn cái gối
+Ngáy to tự làm mình giật mình
+Nằm mơ đang làm việc, đòi lương
+Ăn no rồi mới tập, tập xong lại đói
+Hít đất được một cái rưỡi
+Nửa còn lại nằm luôn
+Bụng sáu múi gộp thành một
+Giảm được nửa ký nhờ cắt tóc
+Uống nước lọc thấy mình lành mạnh
+Ăn rau để có quyền ăn gà
+Bánh rơi xuống đất, nhìn quanh, nhặt
+Ba giây thôi, vi khuẩn chưa kịp thấy
+Vi khuẩn thấy rồi, nó chê
+Mở gói bánh nửa là không khí
+Không khí này đắt ghê
+Trà sữa hết mà trân châu còn
+Khóc vì trân châu còn mà trà sữa hết
+Cầm ly nước đi vòng quanh bàn suy tư
+Để ly ở đâu mất rồi
+Pha cà phê quên cho cà phê
+Pha mì quên cho nước
+Húp nước mì đọc log
+Log cay hơn mì
+Đổ nước mắm vào bug cho đậm
+Kho bug với nước dừa
+Bug kho quẹt chấm rau luộc
+Nêm thêm muỗng logic
+Hết logic, thay bằng bột ngọt
+Rang muối cái exception
+Hấp xả con null pointer
+Null pointer nhạt quá
+Undefined chấm muối ớt
+Lên men cái ticket này
+Ticket chua rồi, vẫn làm
+Nhốt bug vào lọ dán nhãn
+Cho bug ăn để nó không quậy
+Hát ru cho bug ngủ
+Bug ngáy to quá
+Bug đi học thêm về thông minh hơn
+Bug tốt nghiệp loại giỏi
+Bug xin nhập hộ khẩu
+Bug đăng ký tạm trú trong RAM
+Mời bug uống trà nói chuyện phải quấy
+Bug nói cũng có lý
+Bug dắt vợ con về ra mắt
+Dỗ stack trace đừng khóc
+Stack trace dài hơn sớ Táo quân
+Đọc lỗi bằng giọng Morgan Freeman
+Lỗi nghe hay hẳn
+Đọc lỗi bằng giọng bán bánh mì
+Phủ khăn lên server coi như không thấy
+Server đổ mồ hôi
+Quạt cho server bằng bìa carton
+Đắp chăn cho server ngủ
+Server ngáy ba chục nghìn vòng phút
+Thì thầm vào tai server
+Server bảo nhột
+Xin lỗi server vì hôm qua lỡ lời
+Mua hoa tặng server
+Server dị ứng phấn hoa
+Tắt đi bật lại, bí kíp gia truyền
+Truyền đời thứ tư nghề tắt đi bật lại
+Tổ nghề gật đầu
+Tổ nghề lắc đầu
+Tổ nghề đăng ký LinkedIn
+Thắp hương bằng đèn LED cho an toàn
+Cúng bằng ảnh con gà cho tiết kiệm
+Gà trong ảnh ngó đi chỗ khác
+Hỏi xin vía người code giỏi
+Vía tới nhầm địa chỉ
+Treo tỏi trước màn hình
+Dán bùa vào nút deploy
+Bùa hết hạn từ quý trước
+Đeo vòng phong thuỷ chống merge conflict
+Đổi hướng bàn cho hợp tuổi compiler
+Compiler tuổi Dần, khó chiều
+Tung xúc xắc chọn thư viện
+Xúc xắc bảo đi ngủ
+Hỏi quả bóng số tám
+Quả bóng số tám bảo hỏi sau
+Hỏi lại, nó im
+Vuốt râu dù không có râu
+Đẩy kính dù không đeo kính
+Gõ phím thật nhanh cho giống phim
+Gõ bừa mà ra vẻ hacker
+Bật nhạc hacker cho có khí thế
+Nhạc hay quá quên làm
+Nhún theo nhạc trật ghế
+Xoay ghế ba vòng lấy đà
+Chóng mặt, xoay ngược lại
+Ghế tụt xuống từ từ
+Ghế kêu, không phải mình
+Thật ra là mình
+Đổ thừa cho mèo
+Mèo có luật sư riêng
+Mèo ngồi lên phím Delete
+Mèo đã approve pull request
+Hỏi ý kiến con chó
+Chó bảo đi dạo đi
+Chó thông minh hơn cả team
+Con cá trong bể thở dài
+Con nhện góc nhà hiểu hết
+Nói chuyện với cái cây
+Cây héo vì chán
+Nói chuyện với tường, tường trả lời
+Tường bảo đi khám đi
+Độc thoại nội tâm hết pin
+Tranh luận với chính mình và thua
+Kiện chính mình ra toà
+Hoà giải với bản thân
+Bản thân đòi bồi thường
+Tự vỗ vai khen mình
+Vỗ mạnh quá, trật vai
+Tự hứa lần cuối
+Lần này thề luôn
+Thề xong ngón tay bắt chéo
+Diễn cảnh đang bận
+Oscar cho vai đang bận
+Nhíu mày cho có chiều sâu
+Nhíu lâu quá thành nếp nhăn
+Hít một hơi, quên thở ra
+Thở ra bằng tai
+Nghĩ bằng đầu gối
+Đầu gối cũng mỏi
+Xoa bụng nghĩ tiếp
+Bụng góp ý hay hơn não
+Não đi nghỉ mát chưa về
+Não gửi bưu thiếp từ Đà Lạt
+Gọi não, não thuê bao
+Não chạy nền ăn hết pin
+Não mở 97 tab, tab nào phát nhạc
+Đóng gói não gửi bảo hành
+Bảo hành não hết hạn lúc 18 tuổi
+Lắc đầu nghe tiếng lộc cộc
+Hai tế bào não đang chơi bóng bàn
+Một tế bào xin nghỉ
+Còn lại một tế bào làm hết
+Tế bào đó đòi tăng lương
+Chép phạt tôi sẽ không làm vậy nữa
+Đứng góc phòng úp mặt vào tường
+Quỳ trên vỏ sầu riêng xin lỗi
+Viết bản kiểm điểm nộp cho linter
+Linter chê sai dấu câu
+Linter khó hơn mẹ vợ
+Mẹ vợ hỏi con làm nghề gì
+Nói làm IT, được nhờ sửa quạt
+Sửa quạt xong được nhờ sửa tivi
+Giờ thành thợ điện chính thức
+Họ hàng nhờ hack nick Zalo
+Bác Ba hỏi Bitcoin mua ở chợ nào
+Cô Tư nhờ in hình lên áo
+Giải thích cloud cho ông nội
+Ông nội nhìn lên trời gật gù
+Ông bảo mây hôm nay đẹp
+Bà hỏi con ngồi máy cả ngày có mệt không
+Dạ mệt lắm bà, có người hiểu rồi
+Mẹ hỏi máy tính nóng có ăn được không
+Bố bảo tắt đèn đi đỡ tốn
+Bố đứng sau lưng nhìn màn hình ba phút
+Bố đi rồi mới dám thở
+Đổi wallpaper cho máy chạy nhanh
+Dán sticker lửa cho máy mạnh hơn
+Sơn đỏ laptop tăng tốc ba lần
+Gắn ống pô cho bàn phím
+Độ lại con chuột kêu to hơn
+Chuột bị công an giao thông hỏi giấy
+Đeo găng tay gõ phím cho sạch code
+Clean code bằng nước rửa chén
+Giặt code phơi ngoài nắng
+Code phai màu còn trắng đen
+Ủi thẳng code cho đỡ nhăn
+Gấp code cất vào tủ
+Mốc rồi, đem phơi lại
+Xịt nước hoa lên code
+Code smell mùi lavender
+Che mũi review
+Đeo khẩu trang đọc legacy
+Găng tay cao su, kẹp gắp, function này
+Rửa tay sau khi đụng vào file đó
+Rửa tay lần hai cho chắc
+Nắn nót từng dấu ngoặc
+Dấu ngoặc đi lạc, đăng tin tìm
+Tìm thấy ngoặc trong túi quần
+Dấu chấm phẩy giận bỏ nhà đi
+Năn nỉ dấu chấm phẩy về
+Dấu chấm phẩy đòi ở riêng
+Biến này mang thai ngoài ý muốn
+Object này ly dị chưa xong
+Mảng này thiếu một, đi mượn hàng xóm
+Đếm từ không cho ngầu
+Đếm từ một bị đuổi khỏi hội
+Vòng lặp này đi hoài không về
+Gửi định vị cho vòng lặp
+Vòng lặp hỏi đường về nhà
+Đệ quy tới bà cố nội
+Bà cố nội trả về null
+Hàm này gọi mà không ai nghe máy
+Hàm để hộp thư thoại
+Callback gọi lại lúc nửa đêm
+Promise y như người yêu cũ
+Await cả đời người
+Async mà ai cũng chờ
+Thread này đan được cái khăn
+Khăn đẹp, code hỏng
+Deadlock nhìn nhau đắm đuối
+Hai process nhường nhau tới tối
+Kill process mà lương tâm cắn rứt
+Process con mồ côi, nhận nuôi
+Đặt tên cho process con là Tèo
+Tèo ăn 4 GB một bữa
+Memory leak, lấy xô hứng
+Xô đầy, đổ sang máy khác
+Cache này tháng trước nấu
+Hâm lại cache cho nóng
+Cache thiu rồi mà tiếc
+Invalidate cache, invalidate luôn cảm xúc
+Garbage collector đình công
+Rác tự đi tìm chủ
+Heap cao như đống quần áo trên ghế
+Ghế không thấy đâu nữa
+Pointer chỉ lung tung, dạy lại phép lịch sự
+Chỉ tay vào người khác là bất lịch sự
+Kế thừa được đúng cái nợ
+Đa hình như người yêu cũ
+Đóng gói xong quên bỏ ruột
+Trừu tượng tới mức chính mình không hiểu
+Design pattern tên là Đại Khái
+Kiến trúc này gọi là Kệ Nó Đi
+Áp dụng nguyên lý Miễn Sao Chạy
+Viết theo phong cách nước tới chân
+Nước tới cổ rồi, kiễng chân
+Tài liệu nằm trong đầu người nghỉ việc
+Gọi hồn người viết tài liệu
+Hồn lên bảo cũng không nhớ
+README ghi mỗi chữ Hello
+Comment ghi đừng hỏi
+Hỏi thử, đúng là không nên hỏi
+TODO này sinh trước cả thực tập sinh
+TODO sắp đủ tuổi đi học
+Tổ chức sinh nhật cho TODO ba tuổi
+Hotfix nóng quá phỏng tay
+Thổi phù phù cho hotfix nguội
+Rollback về thời đồ đá
+Người đồ đá chê code mình
+Deploy bằng mắt nhắm
+Mở một mắt xem sao
+Nhắm lại ngay
+Deploy rồi tắt chuông điện thoại
+Deploy rồi bay sang nước khác
+Để lại thư xin lỗi trên production
+Production trả lời thư
+Production bảo ta chia tay đi
+Staging khóc ở góc phòng
+Staging giống production trừ mọi thứ
+Môi trường test ô nhiễm quá
+Trồng cây trong môi trường test
+Test này pass vì không test gì
+Test xanh, cỏ cũng xanh, mình cũng xanh
+Test flaky như thời tiết Hà Nội
+Coverage 100 phần trăm, niềm tin 3 phần trăm
+Mock hết, mock luôn cuộc đời
+Snapshot chụp trúng lúc nhắm mắt
+CI chạy chậm hơn bà đi chợ
+Bà đi chợ về rồi, CI chưa
+CI đỏ như mặt sau ba lon
+Bấm retry bằng cả tấm lòng
+Bấm retry lần này nhẹ tay hơn
+Bấm retry bằng ngón út cho may
+Xanh rồi, không hiểu, đừng hỏi
+Chụp hình lại kẻo nó đổi ý
+Đóng khung build xanh treo phòng khách
+Khoe build xanh với hàng xóm
+Hàng xóm hỏi build là món gì
+Review bằng một mắt
+LGTM là Lướt Gần Tới Mai
+Approve vì tin vào tình người
+Tình người vừa làm sập server
+Comment sửa một chữ cho có mặt
+Chờ review như chờ đò
+Đò qua rồi, quên đón
+Rebase trúng giờ hoàng đạo
+Conflict to hơn cả phim Hàn
+Giữ cả hai bên cho khỏi mất lòng
+Cả hai bên cùng giận
+Cherry pick trúng quả thối
+Commit lúc say, sáng dậy không nhận
+Commit message viết như thư tình
+Commit message chỉ có dấu chấm
+Squash hết tội lỗi thành một
+Lịch sử git sạch như chưa từng yêu
+Nhánh này tên test123abc
+Nhánh final2 thật cuối cùng
+Xoá nhánh mà rưng rưng
+Mở issue than thở
+Đóng issue vì tự ái
+Issue này cần bác sĩ tâm lý
+Đổi label thành duyên nợ
+Estimate bằng cách nhìn trăng
+Trăng khuyết, cộng thêm ba ngày
+Story point tính bằng nước mắt
+Sprint này đi bộ
+Sprint này bò
+Backlog có tầng hầm
+Dưới tầng hầm có tầng hầm nữa
+Backlog tự sinh sản vô tính
+Kéo thẻ sang Done rồi kéo về
+Thẻ mỏi chân quá
+Standup nằm cho khoẻ
+Hôm qua làm gì, hôm qua là hôm nào
+Hôm nay làm tiếp cái hôm qua chưa bắt đầu
+Có blocker không, có, là em
+Retro khen nhau cho xong
+Hứa cải thiện, tháng nào cũng hứa
+KPI ở trên cao quá, bắc thang
+Thang gãy, dời KPI xuống
+OKR là gì, gật đầu cái đã
+Synergy cái đã rồi tính
+Dùng từ tiếng Anh cho sang
+Quên nghĩa từ vừa nói
+Sếp hỏi, trả lời đang optimize
+Optimize là đang ăn bánh
+Chuyển trạng thái sang bận suy nghĩ
+Đổi avatar thành ảnh cái ghế
+Ghế làm việc năng suất hơn
+Gửi mail xong thấy sai tên sếp
+Thu hồi mail, gửi thêm mail thu hồi
+Reply all, chết cả công ty
+Đính kèm file mà quên đính kèm
+Gửi lại, vẫn quên
+File tên moi moi moi2 cuoi
+Mở file, là file cũ
+Lưu ở Desktop, Desktop là bãi rác
+Tìm file bằng trí nhớ, trí nhớ 404
+Font chữ này làm mình đói
+Màu này giống nước rau muống
+Đổi sang màu nước mắm cho ấm
+Bo góc cho mềm lòng khách
+Bóng đổ đẹp mà chân bàn đổ theo
+Khách bảo thiếu linh hồn, đi gọi hồn
+Linh hồn tính thêm VAT
+Chỉnh lại cho trẻ trung, thêm cái nón ngược
+Khách ngủ, đừng gọi
+Nhắn khách đã xem, chưa trả lời, năm thứ hai
+Hoá đơn gửi vào hư không
+Hư không bảo cuối tháng
+Tiền về chưa, nhìn ra cửa
+Lương chào mình rồi chạy
+Đuổi theo lương vấp dép
+Ví mỏng hơn MacBook Air
+Số dư đọc như số phòng trọ
+Giàu nhất lúc chơi cờ tỷ phú
+Mua trà sữa trả góp
+Vay não của đồng nghiệp
+Đồng nghiệp cũng đang vay
+Lãi suất não 20 phần trăm
+Cầm cố nụ cười
+Bán lại nỗi buồn, chưa ai mua
+Thanh lý chất xám, xám thật
+Cho thuê mặt tiền trên trán
+Trán rộng thêm hai phân
+Tóc bay theo gió, bay luôn
+Gội đầu đếm quân số
+Còn ba cọng, chia ca trực
+Cọng thứ ba xin nghỉ phép
+Lưng kêu như mở cửa kho
+Đầu gối báo bão số bốn
+Ngồi thiền ngủ gật, giác ngộ cái gối
+Đi khám bác sĩ bảo bớt code
+Đổi bác sĩ
+Uống trà thảo mộc, vị như README
+Bật nến thơm mùi deadline
+Mưa rồi, đồ còn phơi
+Chạy ra rút đồ, tạnh
+Phơi lại, mưa
+Trời trêu mình đấy
+Muỗi đốt đúng ngón gõ phím
+Đập muỗi trúng phím Enter
+Enter rồi, thôi kệ
+Vừa bấm Yes mà không đọc
+Đọc lại mới thấy ghê
+Không sao, chắc không sao, có sao
+Ngân nga cho quên sợ
+Sợ mà vẫn ngân nga
+Đóng laptop nhẹ nhàng như không biết gì
+Mở lại, nó vẫn nhớ
+Màn hình xanh, bầu trời cũng xanh
+Con trỏ nhấp nháy như đang chê
+Nháy lại với con trỏ
+Thi trừng mắt với terminal
+Terminal thắng
+Xin terminal một cơ hội nữa
+Terminal bảo command not found
+Tình cảm cũng not found
+Gõ sudo cho nó sợ
+Sudo mà nó vẫn hỏi mật khẩu, tổn thương
+Chmod 777 trái tim
+Trái tim read only
+Ping người ta, request timeout
+Traceroute tới trái tim em, lạc ở Singapore
+Localhost là nơi bình yên nhất
+Về localhost với mẹ
+Mẹ hỏi localhost ở quận mấy
+Dịch code sang tiếng Nghệ
+Chạy mô rứa răng không chạy
+Dịch sang tiếng Quảng, ai cũng bó tay
+Code giọng miền Tây, hết trơn lỗi rồi nghen
+Lỗi bằng tiếng Pháp cho lãng mạn
+Hét vào code cho nó sợ
+Code hét lại
+Ngồi xích lại gần code tâm sự
+Code kể chuyện buồn hơn
+Cùng khóc với code
+Lau màn hình, hoá ra không phải bụi
+Vết bẩn này là bug thật
+Cạo bug bằng móng tay
+Mẻ móng, bug vẫn đẹp
+Lấy keo con voi dán logic
+Dính tay vào logic rồi
+Logic này mua ở chợ trời
+Bảo hành logic một đi không trở lại
+Nhìn đời bằng ternary
+Đời là if mà thiếu else
+Đời là cái switch quên break
+Đời cho chanh, chanh cũng lỗi
+Vắt chanh ra exception
+Pha exception với đường
+Uống xong thấy đời còn chua
+Vẫn cười, răng dính rau
+Răng dính rau từ sáng, không ai nói
+Bạn bè tệ thật
+Đi tìm bạn tốt trên npm
+Bạn tốt đã deprecated
+Fork bạn mới
+Star cho mẹ một cái
+Mẹ có hai nghìn star
+Đang chạy, đừng rung bàn
+Ai rung bàn vậy
+Là chân mình
+Chân ơi bình tĩnh
+Chân bảo không, tao lo
+Cả người họp khẩn
+Tay phải tố tay trái lười
+Ngón út đòi bảo hiểm vì phím Ctrl
+Ngón giữa xin phát biểu
+Không cho ngón giữa phát biểu
+Mời ngón cái lên khen
+Like cho mình vì đã cố
+Cố thêm tí nữa thì ngủ
+Ngủ rồi thì khỏi cố
+Triết lý ghê chưa
+Viết triết lý lên giấy vệ sinh
+Hết giấy đúng lúc hay nhất
+Sách bán chạy: Bảy Thói Quen Nằm
+Diễn giả truyền cảm hứng ngủ quên
+Vỗ tay cho người dám nằm
+Nằm cũng là một loại kiến trúc
+Kiến trúc nằm ngang, horizontal scaling
+Mập lên là vertical scaling
+Ăn thêm bát nữa để scale
+Auto scaling mỗi dịp Tết
+Tải cao quá, tụt quần
+Kéo quần lên làm tiếp
+Tự tin bước ra, quên kéo khoá
+Khoá phiên bản, khoá luôn quần
+Thắt dây an toàn cho function
+Function say xe
+Dừng xe cho function ói
+Lau sạch, đi tiếp
+Gần tới rồi, còn 400 cây
+Hỏi tới chưa lần thứ chín
+Tới rồi, nhầm chỗ
+Quay đầu không được, đường một chiều
+Đi luôn, biết đâu đẹp
+Đẹp thật, mà không có mạng
 `)
 
 /** The phrases of each theme, by theme name. */
+/** Double meanings: harmless as code talk. `/theme-hud spicy off` hides them. */
+export const SPICY = phrases(`
+Cắm vào mãi không được, xoay lại đầu USB
+Lần ba mới đúng chiều, USB mà
+Từ từ thôi, cổng này còn mới
+Hơi chật, đẩy nhẹ dây mạng vào
+Nhanh quá, chưa kịp gì đã xong build
+Build có ba giây, ngại ghê
+Lần đầu nên hơi run, deploy ấy
+Anh có dùng bảo vệ không, tường lửa ấy
+Nhớ dùng bảo vệ trước khi kết nối
+Quên bảo vệ, giờ chờ kết quả scan
+Tắt đèn rồi hẵng làm, bật dark mode
+Làm trong tối mới có cảm giác, dark mode
+Đêm nay thức với em nhé, server
+Em ấy nóng quá, nhiệt độ CPU 90
+Sờ vào thấy nóng ran, cục sạc
+Cởi từng lớp một, đang bóc middleware
+Lột sạch rồi, còn mỗi HTML
+Không mặc gì cả, trang chưa load CSS
+Nhìn trần trụi quá, thiếu mỗi CSS
+Đừng nhìn, chưa mặc CSS
+Vào sâu nữa đi, còn sáu thư mục
+Sâu quá rồi, đệ quy dừng lại
+Ra vào liên tục, đọc ghi ổ đĩa
+Lên xuống nhịp nhàng, biểu đồ traffic
+Đang cao trào thì mẹ gọi, họp demo
+Sắp tới rồi, sắp tới rồi, 99 phần trăm
+Tới rồi, thở phào, 100 phần trăm
+Chưa tới mà nó đã tắt, pin yếu
+Xong rồi nằm thở, quạt tản nhiệt
+Làm phát nữa không, retry ấy
+Nghỉ năm phút rồi làm hiệp hai, CI
+Hiệp hai lâu hơn hẳn, build không cache
+Hôm nay anh không lên nổi, server
+Uống thuốc rồi vẫn không lên, restart đi
+Lên được ba giây lại xìu, container
+Đứng được cả đêm, uptime đáng nể
+Kích thước không quan trọng, bundle thì có
+To quá không nhét vừa, file đính kèm
+Nén lại cho vừa rồi hẵng nhét
+Nhỏ mà có võ, thư viện 2 KB
+Dài quá, ai nuốt nổi pull request này
+Mềm quá không làm ăn được, deadline
+Cứng quá, bẻ không cong, yêu cầu của khách
+Bôi trơn quy trình trước đã
+Trơn tru ghê, nhờ bôi keo tản nhiệt
+Hai đứa dính nhau rồi, coupling chặt quá
+Tách ra đi, coupling thế kia ai nhìn
+Làm ba người có ổn không, merge ba chiều
+Đổi tư thế cho đỡ mỏi, ngồi thẳng lưng lên
+Tư thế này đau lưng lắm, ghế công thái học đâu
+Làm trên bàn cũng được, laptop mà
+Rên khe khẽ, quạt laptop đấy
+Hàng xóm gõ tường vì tiếng động, bàn phím cơ
+Khoá cửa chưa, mutex ấy
+Có người đang ở trong, chờ mutex
+Kéo rèm lại, sắp chia sẻ màn hình
+Đừng dừng lại, tiến trình đang chạy ngon
+Nhẹ tay thôi, legacy đấy
+Mạnh tay lên, phím Enter kẹt
+Chỗ đó, đúng chỗ đó, dòng 42
+Lên tí nữa, qua trái tí, thôi quá rồi, scroll
+Sáng dậy không nhớ đã làm gì với ai, git log
+Tối qua ai commit gì với em
+Tình một đêm với framework lạ
+Sáng ra framework đi mất, để lại node_modules
+Trễ hai tuần rồi, lo quá, deadline ấy
+Que hiện hai vạch, sóng wifi yếu
+Hai vạch rồi, ra ban công bắt sóng đi
+Có bầu không khí căng thẳng ở phòng họp
+Thả rông biến toàn cục, mát mà nguy
+Mở khoá từ từ, đừng giật, file nén
+Xem lén phần private, bị compiler bắt
+Đừng đụng vào chỗ private của người ta
+Public hết ra thế kia không ngại à
+Tay để đâu đấy, để lên bàn phím
+Nút nhỏ quá, sờ mãi mới thấy, nút reset
+Ấn giữ mười giây, rung lên là được, tai nghe
+Rung rồi, có tin nhắn của sếp
+Chờ em tắm đã, câu cuối cùng trước khi offline
+Lên giường với laptop, laptop nóng hơn người yêu
+`)
+
+/** Endings that a short phrase of a theme can take. Each starts with a comma or a space. */
+export const TAILS: Phrases = [
+  ' trong lúc chờ CI',
+  ', sếp vẫn chưa hay',
+  ', tester lắc đầu',
+  ', hàng xóm vỗ tay',
+  ', mẹ mà biết là chết',
+  ', mèo nhìn khinh bỉ',
+  ', lương vẫn thế',
+  ', rồi đổ cho thực tập sinh',
+  ', không ai hỏi vì sao',
+  ', lần thứ tư trong ngày',
+  ', mặt tỉnh bơ',
+  ', tim đập thình thịch',
+  ', tay run run',
+  ', miệng lẩm bẩm',
+  ', nửa đêm nghe rợn người',
+  ', ai cũng giả vờ không thấy',
+  ', khách bảo chưa đủ wow',
+  ', ghi vào CV luôn',
+  ', tính phí ngoài giờ',
+  ', đúng quy trình đàng hoàng',
+  ', theo tài liệu năm 2009',
+  ', Stack Overflow bảo thế',
+  ', AI cũng khuyên vậy',
+  ', xong tự khen mình',
+  ', tổ nghề phù hộ',
+  ', đã xin phép vợ',
+  ', bằng cả tấm lòng',
+  ', bằng một tay',
+  ', nhắm một mắt',
+  ', vừa làm vừa hát bolero',
+  ', không kịp thay quần',
+  ', quên luôn ăn trưa',
+  ', chó cũng ngạc nhiên',
+  ', bà bán xôi biết hết rồi',
+  ', camera quay lại cả',
+  ', chuyện này đừng kể ai',
+  ', ơ kìa',
+  ', thề là lần cuối',
+  ', mai tính tiếp',
+  ', có hoá đơn đỏ',
+  ', chuẩn ISO luôn',
+  ', công an phường gật đầu',
+  ', dân mạng dậy sóng',
+  ', báo mai đăng tin',
+  ', cả xóm ra xem',
+  ', trời bỗng đổ mưa',
+  ', nhạc nền nổi lên',
+  ', slow motion ba giây',
+  ', chưa kịp chụp hình',
+  ', cười không nhặt được mồm',
+  ', hậu quả tính sau',
+  ', nghe cũng hợp lý',
+  ', đau nhưng mà vui',
+  ', vì đam mê',
+  ', vì miếng cơm manh áo',
+  ', đứng tim luôn',
+  ', ba bà hàng xóm bàn tán',
+  ', kỷ lục phường',
+  ', thầy bói đã cảnh báo',
+  ', git blame ra tên mình',
+  ', rồi giả vờ ngủ',
+]
+
+/** Who, did what, and when: any three make a sentence. */
+export const WHO: Phrases = [
+  'Con mèo của sếp',
+  'Bà bán xôi',
+  'Ông Ba hàng xóm',
+  'Thực tập sinh ngày đầu',
+  'Máy in tầng ba',
+  'Con vịt cao su',
+  'Người yêu cũ của server',
+  'Cụ Rùa Hồ Gươm',
+  'Chú bảo vệ',
+  'Con gà cúng',
+  'Robot hút bụi',
+  'Anh shipper',
+  'Cô lao công',
+  'Mẹ của compiler',
+  'Thầy bói online',
+  'Con ma phòng họp',
+  'Tester đang giận',
+  'Cái ghế xoay',
+  'Bác tổ trưởng dân phố',
+  'Con cá vàng',
+  'Ông Táo',
+  'Bụt',
+  'Crush của junior',
+  'Cây xương rồng trên bàn',
+  'Tủ lạnh công ty',
+  'Khách hàng khó tính',
+  'Con bug đầu đàn',
+  'Dev mất ngủ',
+  'Con chó nhà bên',
+  'Nồi cơm điện',
+  'Hội phụ huynh của các biến',
+  'Cá mập cắn cáp',
+  'Bà nội của Docker',
+  'Chị kế toán',
+  'Dấu chấm phẩy đi lạc',
+  'Con khỉ gõ phím',
+  'Cục sạc dự phòng',
+  'Ông chú livestream',
+  'Đội trưởng đội dân phòng',
+  'Con lười làm ca đêm',
+  'Hội đồng chấm code',
+  'Anh xe ôm',
+  'Con trâu biết Python',
+  'Ma cà rồng ăn chay',
+  'Người ngoài hành tinh',
+  'Tô bún bò',
+  'Sư phụ kiếm hiệp',
+  'Bạn cùng phòng',
+  'Con ốc sên trưởng dự án',
+  'Vợ sếp',
+]
+export const DID: Phrases = [
+  'ngồi họp với cái máy in',
+  'lén deploy lên production',
+  'xin tăng lương',
+  'hát bolero cho server nghe',
+  'đuổi con bug quanh hồ',
+  'ngủ quên trên bàn phím',
+  'review code bằng mắt cá',
+  'đòi nợ con trỏ null',
+  'gõ sudo bằng khuỷu tay',
+  'bán vé số cho router',
+  'khóc vì dấu ngoặc',
+  'úp mì trên CPU',
+  'tỏ tình với linter',
+  'mở tiệm rửa cache',
+  'cãi nhau với CSS',
+  'dắt bug đi dạo',
+  'đọc README thành tiếng',
+  'nhảy dây bằng cáp mạng',
+  'giấu lỗi dưới thảm',
+  'xem bói cho commit',
+  'đánh cờ với load balancer',
+  'rủ firewall đi nhậu',
+  'tập yoga với kubernetes',
+  'ăn vụng token',
+  'livestream sửa bug',
+  'thả thính database',
+  'đòi ly hôn với framework',
+  'nuôi cá trong server',
+  'bấm nút đỏ cho vui',
+  'viết đơn xin nghỉ hộ bug',
+  'dạy vẹt đọc regex',
+  'đóng vai trưởng phòng',
+  'cúng rằm cho CI',
+  'mặc cả giá RAM',
+  'xăm chữ undefined',
+  'chạy trốn cuộc họp',
+  'đấm bốc với backlog',
+  'sấy tóc bằng quạt laptop',
+  'gọi điện cho localhost',
+  'bơi trong hồ dữ liệu',
+  'trồng rau trong rack',
+  'đi thi hoa hậu backend',
+  'mời deadline uống trà',
+  'bẻ khoá tủ lạnh',
+  'lắc xí ngầu chọn kiến trúc',
+  'massage cho con chuột',
+  'xếp hàng mua dấu phẩy',
+  'phỏng vấn cái gương',
+  'nấu lẩu bằng nhiệt card đồ hoạ',
+  'đổ thừa cho sao Thuỷ',
+]
+export const WHEN: Phrases = [
+  'lúc ba giờ sáng',
+  'giữa cuộc họp cổ đông',
+  'trước mặt khách',
+  'trong thang máy',
+  'đúng ngày lương về',
+  'khi mẹ gọi ăn cơm',
+  'dưới gầm bàn',
+  'trên nóc toà nhà',
+  'mà quên mặc quần',
+  'vì cá cược một ly trà sữa',
+  'như chưa có gì xảy ra',
+  'đêm giao thừa',
+  'giữa ngã tư',
+  'trong nhà vệ sinh nữ, đi nhầm',
+  'bằng tiếng Nhật',
+  'với nụ cười bí hiểm',
+  'theo lời thầy bói',
+  'lần thứ một trăm',
+  'rồi đăng lên TikTok',
+  'trong bộ đồ khủng long',
+  'giữa cơn bão số tám',
+  'ngay trước giờ demo',
+  'và được cả xóm cổ vũ',
+  'mà không ai cản',
+  'dưới ánh trăng',
+  'trong khi CI cháy',
+  'ở quán trà đá',
+  'cho kịp deadline hôm qua',
+  'vì tưởng là chủ nhật',
+  'bằng tiền quỹ lớp',
+  'theo phong cách Hàn Quốc',
+  'mặc cho tester gào thét',
+  'rồi giả vờ mất trí nhớ',
+  'khi camera đang bật',
+  'trên chuyến xe buýt số 8',
+  'để gây ấn tượng với crush',
+  'trong đám cưới người yêu cũ',
+  'vì một gói mì tôm',
+  'và xin giữ kín danh tính',
+  'sau bảy lon bia',
+  'giữa tiếng nhạc đám ma',
+  'như một vị thần',
+  'rất chậm và rất ngầu',
+  'thay cho lời xin lỗi',
+  'trên lưng con trâu',
+  'đúng lúc cúp điện',
+  'mà vẫn đúng quy trình',
+  'vì hôm nay nắng đẹp',
+  'và đòi hoá đơn đỏ',
+  'trong sự ngỡ ngàng của linter',
+]
+
 export const VERBS = {
   'Noel': phrases(`
 Gói quà

@@ -1,11 +1,12 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { RenderElement } from 'claude-code'
 
-import { DEFAULT_LAYOUT, PARTS, changeLayout, formatLayout, parseLayout, savedLayout } from '../hooks/layout'
+import { DEFAULT_LAYOUT, PARTS, TWO_ROWS, changeLayout, formatLayout, parseLayout, savedLayout } from '../hooks/layout'
+import type { Layout } from '../hooks/layout'
 import { folderName, modelName, statusText } from '../hooks/statusline'
-import { THEMES } from '../hooks/themes'
+import { THEMES, themeAt, themeIndex } from '../hooks/themes'
 
-const T0 = 1791234610_000 // Halloween
+const T0 = 1791234610_000
 const strip = (s: string) => s.replace(/\u001b\[[0-9;]*m/g, '')
 const USAGE = {
   startedAt: T0 - 75 * 60_000,
@@ -13,7 +14,7 @@ const USAGE = {
   rateLimits: [{ kind: 'five_hour', percentUsed: 61, resetsAt: new Date(T0 + 125 * 60_000).toISOString() }, { kind: 'seven_day', percentUsed: 85 }],
   cost: { usd: 1.234 },
 }
-const WIDE = { nowMs: T0, columns: 140, layout: DEFAULT_LAYOUT }
+const WIDE = { nowMs: T0, columns: 140, layout: TWO_ROWS }
 const MIN = 60_000
 
 describe('status line text', () => {
@@ -48,20 +49,24 @@ describe('status line text', () => {
     expect(strip(statusText({ usage: USAGE, model: 'x', folder: 'a', cacheHit: 1 }, THEMES[0], { ...WIDE, layout }))).toBe('♨ 100% | 🎅 x\na')
   })
 
-  test('one row gets shorter with the terminal, then wraps; no figure is lost', () => {
+  test('the default: one row of figures, with no bar', () => {
+    const text = statusText({ usage: USAGE, model: 'claude-opus-5-6', folder: 'my-app', branch: 'main', effort: 'medium', speed: '60 tok/s', cacheHit: 0.97 }, THEMES[0], { ...WIDE, columns: 200, layout: DEFAULT_LAYOUT })
+    expect(strip(text)).toBe('🎅 Opus 5.6 | my-app | main | $1.23 | 1h 15m | 60 tok/s | ⛄ 32% | 🔔 61% 2h 05m | 🎁 85% | ♨ 97%')
+  })
+
+  test('two rows get shorter with the terminal, then wrap; no figure is lost', () => {
     const figures = { usage: USAGE, model: 'claude-opus-5-6', folder: 'my-app', branch: 'main', effort: 'medium', speed: '60 tok/s', cacheHit: 0.97 }
-    const at = (columns: number) => strip(statusText(figures, THEMES[0], { ...WIDE, columns, layout: [DEFAULT_LAYOUT.flat()] }))
+    const at = (columns: number) => strip(statusText(figures, THEMES[0], { ...WIDE, columns, layout: TWO_ROWS }))
     expect(at(200)).toContain('⛄ Context ━━━━──────── 32%')
-    expect(at(160)).toContain('⛄ Context ━━──── 32%')
-    expect(at(135)).toContain('⛄ ━━──── 32%')
-    expect(at(112)).toContain('⛄ 32% | 🔔 61% 2h 05m')
-    for (const columns of [200, 160, 135, 112]) expect(at(columns)).not.toContain('\n')
-    expect(at(60).split('\n').length).toBeGreaterThan(1)
-    for (const columns of [200, 112, 60]) for (const figure of ['Opus 5.6', 'my-app', '32%', '61%', '85%', '97%']) expect(at(columns)).toContain(figure)
+    expect(at(110)).toContain('⛄ Context ━━──── 32%')
+    expect(at(76)).toContain('⛄ ━━──── 32%')
+    for (const columns of [200, 110, 76]) expect(at(columns).split('\n')).toHaveLength(2)
+    expect(at(40).split('\n').length).toBeGreaterThan(2)
+    for (const columns of [200, 110, 76, 40]) for (const figure of ['Opus 5.6', 'my-app', '32%', '61%', '85%', '97%']) expect(at(columns)).toContain(figure)
   })
 
   test('layout commands', () => {
-    const after = (args: string, from = DEFAULT_LAYOUT) => {
+    const after = (args: string, from: Layout = DEFAULT_LAYOUT) => {
       const result = changeLayout(from, args)
       return typeof result === 'string' ? result : formatLayout(result)
     }
@@ -73,6 +78,8 @@ describe('status line text', () => {
     expect(after('hide folder', small)).toBe('model / context')
     expect(after('show cache', small)).toBe('model folder / context cache')
     expect(after('show model', small)).toBe('model folder / context')
+    expect(after('two', small)).toBe(formatLayout(TWO_ROWS))
+    expect(after('show effort')).toBe(formatLayout([[...DEFAULT_LAYOUT.flat(), 'effort']]))
     expect(after('one', small)).toBe('model folder context')
     expect(after('reset', small)).toBe(formatLayout(DEFAULT_LAYOUT))
     for (const part of PARTS) expect(after('')).toContain(part)
@@ -113,7 +120,8 @@ describe('status line text', () => {
     await $.ui.mount({ plugin: 'theme-hud', surface: 'terminal', component: 'StatusLine', props: { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 140 } })
     for (let i = 0; i < 3; i++) await clock.advance(250)
     expect(new Set(texts).size).toBeGreaterThanOrEqual(4)
-    expect(strip(texts[0] ?? '')).toContain('🎃 Opus 5.6 | my-app | $1.23 | 1h 15m\n👻 Context')
+    const [model, context] = themeAt(themeIndex(T0)).icons
+    expect(strip(texts[0] ?? '')).toContain(`${model} Opus 5.6 | my-app | $1.23 | 1h 15m | ${context} 32%`)
     expect(runs).toBe(0)
   })
 })

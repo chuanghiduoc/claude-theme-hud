@@ -4,7 +4,7 @@
 
 **Claude Code chạy xong thì bắn pháo giấy. Đang nghĩ thì "Cúng gà cho server".**
 
-Thẻ thông báo động · status line cầu vồng tự sắp xếp · 4.300+ câu spinner tiếng Việt · 30 chủ đề emoji
+Thẻ thông báo động · khung ô nhập và cảnh pixel sống theo context · status line cầu vồng · 500 chủ đề · 8.600+ câu viết tay
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-9d4edd)](LICENSE)
 ![Claude Code mod](https://img.shields.io/badge/Claude_Code-mod-ff9f1c)
@@ -12,7 +12,7 @@ Thẻ thông báo động · status line cầu vồng tự sắp xếp · 4.300+
 
 <img src="assets/card.webp" width="560" alt="Thẻ thông báo: tên lửa lắc lư, viền cầu vồng xoay, pháo giấy bắn từ hai góc">
 
-[Cài đặt](#cài-đặt) · [Thẻ thông báo](#-thẻ-thông-báo) · [Status line](#-status-line) · [Chủ đề](#-30-chủ-đề) · [Lệnh](#lệnh) · [English](#english)
+[Cài đặt](#cài-đặt) · [Thẻ thông báo](#-thẻ-thông-báo) · [Status line](#-status-line) · [Khung](#-khung-ô-nhập) · [Cảnh pixel](#-cảnh-pixel) · [Chủ đề](#-500-chủ-đề) · [Lệnh](#lệnh) · [English](#english)
 
 </div>
 
@@ -53,14 +53,14 @@ Xem thử ngay: `/theme-hud notify test`. Thích kiểu cũ thì `/theme-hud not
 
 ## 🌈 Status line
 
-<img src="assets/statusline.png" alt="Spinner và status line hai hàng với context, hạn mức và prompt cache">
+<img src="assets/statusline.png" alt="Status line một hàng ở ba chủ đề, có context, hạn mức và prompt cache">
 
 Màu chạy dọc theo hàng, số % chuyển đỏ từ 80%. Muốn thành phần nào nằm đâu thì xếp, không thích thì ẩn:
 
 <img src="assets/layouts.png" alt="Ba bố cục status line và lệnh tạo ra chúng">
 
 
-Muốn tất cả trên **một hàng** thì `/theme-hud layout one`. Terminal hẹp thì hàng tự thu gọn: thanh ngắn lại, bỏ nhãn, bỏ thanh, cuối cùng mới xuống hàng, nên không số nào bị cắt.
+Mặc định là **một hàng** gọn, chỉ có số. Muốn hai hàng có thanh và nhãn thì `/theme-hud layout two`. Terminal hẹp thì thanh ngắn lại, bỏ nhãn, bỏ thanh, cuối cùng mới xuống hàng, nên không số nào bị cắt.
 
 | Thành phần | Hiện gì |
 |---|---|
@@ -71,15 +71,51 @@ Muốn tất cả trên **một hàng** thì `/theme-hud layout one`. Terminal h
 | `session` `week` | Hạn mức 5 giờ và 7 ngày. Tài khoản không có hạn mức nào thì phần đó không hiện |
 | `cache` | `♨ 97% · 58m`: 97% đầu vào của lần trả lời gần nhất đọc từ cache, và cache còn sống 58 phút. Số % xanh từ 70%, vàng từ 40%, dưới nữa là đỏ; thời gian chuyển vàng khi còn dưới 5 phút. `♨ nguội`: đã hết hạn, lượt sau phải ghi lại. `♨ --`: chưa có số liệu |
 
+## 🚀 Khung ô nhập
+
+Hai đường neon chạy màu ôm trên và dưới ô nhập. Tên chủ đề và cache nằm luôn trên đường trên.
+
+<img src="assets/frames.png" alt="Khung neon, khung glow có nền chuyển màu, khung stage có icon chạy, và khung trip">
+
+**Ẩn hai đường kẻ xám có sẵn của Claude Code:** gõ `/theme` rồi chọn **theme-hud neon**. Mod không tự đổi theme của bạn. Theme này hợp với terminal nền tối, đẹp nhất trên nền Dracula (`#282a36`).
+
+| Lệnh | Khung |
+|---|---|
+| `/theme-hud frame neon` | Hai đường neon (mặc định) |
+| `/theme-hud frame glow` | Thêm nền chuyển màu trong ô nhập |
+| `/theme-hud frame stage` | Icon của chủ đề chạy trên đường neon khi Claude đang làm |
+| `/theme-hud frame trip` | Một đường: nhân vật tiến dần tới đích theo % context |
+| `/theme-hud frame wave` · `tags` | Một đường: sóng, hoặc nhãn và thanh đo |
+| `/theme-hud frame off` | Tắt |
+
+Khung thêm một hàng trống phía trên cho thoáng; ba kiểu neon thêm một hàng nữa cho đường dưới. Khung cần giao diện fullscreen (`/tui fullscreen`) và terminal rộng từ 50 cột.
+
+## 🎮 Cảnh pixel
+
+Một cảnh hoạt hình cho mỗi chủ đề, thay cho khung. Claude viết càng nhanh thì cảnh chạy càng nhanh, gõ phím thì toé tia sáng, xong lượt thì bắn pháo giấy. Mặc định là tắt.
+
+<img src="assets/scenes.png" alt="Cảnh pixel của các chủ đề Noel, Vũ trụ, Đi phượt, Cổ tích, Đại dương và hai dải một hàng">
+
+| Lệnh | Cảnh |
+|---|---|
+| `/theme-hud scene auto` | Cao 4 hàng khi Claude đang làm, lúc rảnh thu về 1 hàng |
+| `/theme-hud scene slim` | Luôn 1 hàng |
+| `/theme-hud scene big` | Luôn 7 hàng |
+| `/theme-hud scene off` | Tắt (mặc định) |
+
+30 chủ đề đầu có cảnh vẽ riêng. Các chủ đề khác mượn phông cảnh gần nhất và đưa icon của mình vào.
+
 ## 💬 Spinner
 
-Hơn 4.300 câu tiếng Việt thay cho "Contemplating…", một nửa theo chủ đề, một nửa là câu bựa. Mỗi lượt một câu, lượt dài thì 10 giây đổi một câu. Xong lượt có dòng tổng kết thời gian và tok/s.
+Hơn 8.600 câu tiếng Việt viết tay thay cho "Contemplating…": câu theo chủ đề và câu bựa. Thêm vào đó là câu tự ghép, kiểu "Con mèo của sếp lén deploy lên production lúc ba giờ sáng", hơn 500.000 cách ghép nên gần như không gặp lại. Mỗi lượt một câu, lượt dài thì 10 giây đổi một câu.
+
+Thỉnh thoảng có một câu ẩn ý người lớn, chỉ bóng gió. Sắp chia sẻ màn hình thì tắt bằng `/theme-hud spicy off`. Các chủ đề về trẻ em và trường học không bao giờ có câu loại này. Xong lượt có dòng tổng kết thời gian và tok/s.
 
 ![Khi xong một lượt](assets/done.png)
 
-## 🎨 30 chủ đề
+## 🎨 500 chủ đề
 
-Tự xoay, 10 giây một chủ đề. Thích cái nào thì ghim: `/theme-hud tết`.
+Tự xoay, 10 giây một chủ đề. Thích cái nào thì ghim: `/theme-hud tết`. Tìm bằng `/theme-hud find bánh`, xem hết bằng `/theme-hud list`. Đây là 30 chủ đề đầu:
 
 | | | | | |
 |---|---|---|---|---|
@@ -94,13 +130,19 @@ Tự xoay, 10 giây một chủ đề. Thích cái nào thì ghim: `/theme-hud t
 
 | Lệnh | Tác dụng |
 |---|---|
-| `/theme-hud` | Xem danh sách chủ đề |
+| `/theme-hud` | Xem các cài đặt đang dùng |
+| `/theme-hud list` | Xem cả 500 chủ đề |
+| `/theme-hud find bánh` | Tìm chủ đề theo tên |
 | `/theme-hud tết` | Ghim một chủ đề (gõ tên hoặc số) |
 | `/theme-hud auto` | Tự xoay, 10 giây một chủ đề |
+| `/theme-hud frame neon` | Khung ô nhập: `neon`, `glow`, `stage`, `trip`, `wave`, `tags`, `off` |
+| `/theme-hud scene auto` | Cảnh pixel: `auto`, `slim`, `big`, `off` |
+| `/theme-hud spicy off` | Tắt câu ẩn ý (`on` để bật lại) |
 | `/theme-hud style rainbow` | Màu cầu vồng (mặc định) |
 | `/theme-hud style accent` | Màu theo chủ đề |
 | `/theme-hud layout` | Xem bố cục status line và tên các thành phần |
-| `/theme-hud layout one` | Dồn tất cả lên một hàng |
+| `/theme-hud layout one` | Dồn các thành phần đang hiện lên một hàng |
+| `/theme-hud layout two` | Hai hàng, có thanh và nhãn |
 | `/theme-hud layout model folder / context cache` | Đặt cả bố cục: `/` là xuống hàng, không ghi là ẩn |
 | `/theme-hud layout move cache 1 2` | Đưa `cache` lên hàng 1, vị trí 2 |
 | `/theme-hud layout hide cost` | Ẩn một thành phần (`show` để hiện lại) |
@@ -117,7 +159,7 @@ Tự xoay, 10 giây một chủ đề. Thích cái nào thì ghim: `/theme-hud t
 ## Cần biết
 
 - Mod này thay chỗ lệnh `statusLine` trong `settings.json` của bạn. Gỡ mod thì status line cũ hiện lại.
-- Mod không gọi mạng. Nó ghi vào `~/.claude/theme-hud/`: chủ đề đã ghim, kiểu màu, bố cục, dấu đã cài emoji, script, icon và cài đặt thông báo Windows. Trên Git Bash nó còn cài emoji màu, xem dưới đây. Thông báo chạy script đó bằng PowerShell với `-ExecutionPolicy Bypass`.
+- Mod không gọi mạng. Nó ghi vào `~/.claude/theme-hud/`: chủ đề đã ghim, kiểu màu, bố cục, khung, cảnh, câu ẩn ý, dấu đã cài emoji, script, icon và cài đặt thông báo Windows. Trên Git Bash nó còn cài emoji màu, xem dưới đây. Thông báo chạy script đó bằng PowerShell với `-ExecutionPolicy Bypass`.
 - Thẻ hiệu ứng là cửa sổ WPF do `scripts/card.ps1` vẽ, cũng chạy bằng PowerShell với `-ExecutionPolicy Bypass`. Thẻ bị lỗi thì mod gửi thông báo Windows thường. Nếu tắt "Animation effects" trong Windows thì thẻ đứng yên.
 - Để thông báo có tên và icon riêng, mod ghi khoá registry `HKCU\Software\Classes\AppUserModelId\ThemeHud.Notify`, không cần quyền admin. Gỡ mod xong muốn xoá thì chạy trong PowerShell: `Remove-Item HKCU:\Software\Classes\AppUserModelId\ThemeHud.Notify`.
 - **Git Bash (mintty):** terminal này vẽ emoji đơn sắc nếu thiếu bộ ảnh emoji, nên lần chạy đầu mod tự cài. Nó chép ảnh vào `~/.config/mintty/emojis/noto/`, sao lưu file cấu hình mintty (thêm đuôi `.bak-theme-hud`) rồi thêm dòng `Emojis=noto`. Mở cửa sổ mới để thấy màu. Mod không làm gì nếu bạn đã có dòng `Emojis=`, và không thêm lại nếu bạn xoá nó. Mod chỉ mang theo ảnh của các icon trong chủ đề; muốn đủ mọi emoji thì chép thêm từ [`2D/png/128` của noto-emoji](https://github.com/googlefonts/noto-emoji/tree/main/2D/png/128).
@@ -143,7 +185,7 @@ claude plugin uninstall theme-hud@claude-theme-hud
 
 ## Góp câu
 
-Mở `hooks/verbs.ts`, thêm mỗi dòng một câu rồi gửi pull request. Câu bựa để trong `JOKES`. Câu không được trùng, không chứa dấu backtick, `\` hoặc `$`, và nên dưới 35 ký tự.
+Mở `hooks/verbs.ts`, thêm mỗi dòng một câu rồi gửi pull request. Câu bựa để trong `JOKES`. Chủ đề mới là một dòng trong `hooks/catalog.ts`. Câu không được trùng, không chứa dấu backtick, `\` hoặc `$`, và nên dưới 35 ký tự.
 
 Chạy test: `claude plugin test .`
 
@@ -153,7 +195,8 @@ A Claude Code mod for Windows and the terminal:
 
 - **An animated card** when a turn of 30 seconds or more ends: a turning rainbow rim, emoji confetti, the turn's time and tok/s. It opens on the screen in use, moves above other pop-ups, and gives way to a standard Windows notification in Do Not Disturb.
 - **A rainbow status line** with parts that you can move or hide: `/theme-hud layout model cache / context week`.
-- **More than 4,300 Vietnamese spinner phrases** in 30 emoji themes.
+- **A frame for the prompt box** in six styles: moving neon lines, or the context as a trip, and optional **pixel scenes**: `/theme-hud frame wave`, `/theme-hud scene auto`. The frame needs the fullscreen interface. To hide Claude Code's own gray lines, type `/theme` and select **theme-hud neon**.
+- **More than 8,600 hand-written Vietnamese spinner phrases**, plus mixed ones, in 500 emoji themes. Some have a mild double meaning: `/theme-hud spicy off` stops them.
 
 On Git Bash (mintty) it sets up color emoji on the first run: it copies images to `~/.config/mintty/emojis/noto/`, backs up the mintty config and adds `Emojis=noto`. To install the mod, type this line in Claude Code:
 

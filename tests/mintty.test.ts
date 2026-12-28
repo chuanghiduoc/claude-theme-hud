@@ -55,6 +55,15 @@ describe('color emoji for mintty', () => {
     expect(w.toasts).toHaveLength(1)
   })
 
+  test('an update with new themes adds their images only', async ($, on) => {
+    const w = world(on, { files: { [RC]: 'Rows=1\n', [MARKER]: 'noto' } })
+    await start($, w)
+    expect(images(w)).toHaveLength(IMAGES.length)
+    expect(w.files[RC]).toBe('Rows=1\n')
+    expect(w.files[MARKER]).toBe(`noto ${IMAGES.length}`)
+    expect(w.toasts).toHaveLength(0)
+  })
+
   test('no config yet: one is made', async ($, on) => {
     const w = world(on)
     await start($, w)
