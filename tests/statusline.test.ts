@@ -51,7 +51,7 @@ describe('status line text', () => {
 
   test('the default: one row of figures, with no bar', () => {
     const text = statusText({ usage: USAGE, model: 'claude-opus-5-6', folder: 'my-app', branch: 'main', effort: 'medium', speed: '60 tok/s', cacheHit: 0.97 }, THEMES[0], { ...WIDE, columns: 200, layout: DEFAULT_LAYOUT })
-    expect(strip(text)).toBe('🎅 Opus 5.6 | my-app | main | $1.23 | 1h 15m | 60 tok/s | ⛄ 32% | 🔔 61% 2h 05m | 🎁 85% | ♨ 97%')
+    expect(strip(text)).toBe('🎅 Opus 5.6 | medium | my-app | main | $1.23 | 1h 15m | 60 tok/s | ⛄ 32% | 🔔 61% 2h 05m | 🎁 85% | ♨ 97%')
   })
 
   test('two rows get shorter with the terminal, then wrap; no figure is lost', () => {
@@ -79,7 +79,7 @@ describe('status line text', () => {
     expect(after('show cache', small)).toBe('model folder / context cache')
     expect(after('show model', small)).toBe('model folder / context')
     expect(after('two', small)).toBe(formatLayout(TWO_ROWS))
-    expect(after('show effort')).toBe(formatLayout([[...DEFAULT_LAYOUT.flat(), 'effort']]))
+    expect(after('show effort', small)).toBe('model folder effort / context')
     expect(after('one', small)).toBe('model folder context')
     expect(after('reset', small)).toBe(formatLayout(DEFAULT_LAYOUT))
     for (const part of PARTS) expect(after('')).toContain(part)

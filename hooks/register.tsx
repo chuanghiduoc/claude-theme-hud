@@ -86,7 +86,7 @@ async function collect($: EngineInterface) {
   const [usage, model, cwd] = await Promise.all([$.session.usage(), $.session.model(), $.session.cwd()])
   // No version control, or a session with no disk: the row has no branch.
   const copy = await $.vcs.detect({ path: cwd }).catch(() => null)
-  figures = { usage, model, folder: folderName(cwd), branch: copy?.branch ?? undefined, effort, cacheHit }
+  figures = { usage, model, folder: folderName(cwd), branch: copy?.branch ?? undefined, cacheHit }
 }
 // Not awaited by the hooks: a figure that cannot be read keeps its last value.
 const collectSoon = ($: EngineInterface) => void collect($).catch(() => undefined)
@@ -426,7 +426,7 @@ export const register: Register = on => {
     await read($, beatAtom)
     if (!figures) return next(e)
     const now = await $.clock.now()
-    const text = statusText({ ...figures, speed: speedText(e.props.isWorking ? liveSpeed(samples, charsPerToken) : null, measured) }, themeAt(current), { nowMs: now, columns: e.props.columns, layout })
+    const text = statusText({ ...figures, effort, speed: speedText(e.props.isWorking ? liveSpeed(samples, charsPerToken) : null, measured) }, themeAt(current), { nowMs: now, columns: e.props.columns, layout })
     return next({ ...e, props: { ...e.props, text: animate(text, current, now / 1000, style) } })
   })
 

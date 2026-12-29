@@ -178,7 +178,7 @@ describe('/theme-hud command and the pin file', () => {
     await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'StatusLine', props: { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 140 } })
     expect(String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')).toBe('♨ --\nmy-app')
     expect((await theme($, 'layout nope')).text).toContain('Không có thành phần')
-    expect((await theme($, 'layout reset')).text).toBe('Đã đổi bố cục: model folder branch cost time speed context session week cache')
+    expect((await theme($, 'layout reset')).text).toBe('Đã đổi bố cục: model effort folder branch cost time speed context session week cache')
   })
 
   test('a failed write reports it and keeps the theme', async ($, on) => {
