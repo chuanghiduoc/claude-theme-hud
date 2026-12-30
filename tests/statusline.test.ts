@@ -22,14 +22,14 @@ describe('status line text', () => {
     const text = statusText({ usage: USAGE, model: 'claude-opus-5-6', folder: 'my-app', branch: 'main', effort: 'medium', cacheHit: 0.97 }, THEMES[0], WIDE)
     expect(strip(text)).toBe(
       '🎅 Opus 5.6 | medium | my-app | main | $1.23 | 1h 15m\n' +
-      '⛄ Context ━━━━──────── 32% | 🔔 Session ━━━━━━━───── 61% 2h 05m | 🎁 Weekly ━━━━━━━━━━── 85% | ♨ 97%',
+      '⛄ ctx ━━━━──────── 32% | 5h ━━━━━━━───── 61% (còn 2h 05m) | 7d ━━━━━━━━━━── 85% | 💾 Cache 97%',
     )
     expect(text).toContain('\u001b[38;2;255;85;85m85%')
   })
 
   test('a figure that is not known is left out; a narrow terminal gets short bars', () => {
     const text = statusText({ usage: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] }, model: 'x', folder: 'a' }, THEMES[0], { ...WIDE, columns: 80 })
-    expect(strip(text)).toBe('🎅 x | a | 0m\n⛄ Context ────── 0% | ♨ --')
+    expect(strip(text)).toBe('🎅 x | a | 0m\n⛄ ctx ────── 0% | 💾 Cache --')
   })
 
   test('cache: the share and the time left, then cold', () => {
@@ -37,28 +37,41 @@ describe('status line text', () => {
       { usage: { ...USAGE, promptCache: { isWarm: true, ttl: '1h', expiresAt: leftMs === undefined ? undefined : T0 + leftMs } }, model: 'x', folder: 'a', cacheHit },
       THEMES[0], { ...WIDE, layout: [['cache']] },
     ))
-    expect(cache(58 * MIN, 0.97)).toBe('♨ 97% · 58m')
-    expect(cache(58 * MIN)).toBe('♨ 58m')
-    expect(cache(42_000, 0.5)).toBe('♨ 50% · 42s')
-    expect(cache(0, 0.97)).toBe('♨ nguội')
-    expect(cache(undefined, 0)).toBe('♨ nguội')
+    expect(cache(58 * MIN, 0.97)).toBe('💾 Cache 97% · còn 58m')
+    expect(cache(58 * MIN)).toBe('💾 Cache còn 58m')
+    expect(cache(42_000, 0.5)).toBe('💾 Cache 50% · còn 42s')
+    expect(cache(0, 0.97)).toBe('💾 Cache nguội')
+    expect(cache(undefined, 0)).toBe('💾 Cache nguội')
   })
 
   test('a layout sets the order and the rows; a row with no figure is left out', () => {
     const layout = [['cache', 'model'], ['speed'], ['folder']] as const
-    expect(strip(statusText({ usage: USAGE, model: 'x', folder: 'a', cacheHit: 1 }, THEMES[0], { ...WIDE, layout }))).toBe('♨ 100% | 🎅 x\na')
+    expect(strip(statusText({ usage: USAGE, model: 'x', folder: 'a', cacheHit: 1 }, THEMES[0], { ...WIDE, layout }))).toBe('💾 Cache 100% | 🎅 x\na')
   })
 
   test('the default: one row of figures, with no bar', () => {
     const text = statusText({ usage: USAGE, model: 'claude-opus-5-6', folder: 'my-app', branch: 'main', effort: 'medium', speed: '60 tok/s', cacheHit: 0.97 }, THEMES[0], { ...WIDE, columns: 200, layout: DEFAULT_LAYOUT })
-    expect(strip(text)).toBe('🎅 Opus 5.6 | medium | my-app | main | $1.23 | 1h 15m | 60 tok/s | ⛄ 32% | 🔔 61% 2h 05m | 🎁 85% | ♨ 97%')
+    expect(strip(text)).toBe('🎅 Opus 5.6 | medium | my-app | main | 60 tok/s | ⛄ ctx 32% | 5h 61% (còn 2h 05m) | 7d 85%')
+    // Narrower: the reset times go, then the row wraps; the names stay.
+    const at = (columns: number) => strip(statusText({ usage: USAGE, model: 'x', folder: 'a', cacheHit: 0.97 }, THEMES[0], { ...WIDE, columns, layout: DEFAULT_LAYOUT }))
+    expect(at(50)).toBe('🎅 x | a | ⛄ ctx 32% | 5h 61% | 7d 85%')
+    expect(at(32)).toBe('🎅 x | a | ⛄ ctx 32%\n5h 61% | 7d 85%')
+  })
+
+  test('the weekly limit names the day, the date and the time of its reset', () => {
+    const week = (day: number) => strip(statusText(
+      { usage: { ...USAGE, rateLimits: [{ kind: 'seven_day', percentUsed: 5, resetsAt: new Date(2026, 1, day, 12, 0).toISOString() }] }, model: 'x', folder: 'a' },
+      THEMES[0], { ...WIDE, layout: [['week']] },
+    ))
+    expect(week(4)).toBe('7d 5% (Thứ 4 04/02 12:00)')
+    expect(week(1)).toBe('7d 5% (Chủ nhật 01/02 12:00)')
   })
 
   test('two rows get shorter with the terminal, then wrap; no figure is lost', () => {
     const figures = { usage: USAGE, model: 'claude-opus-5-6', folder: 'my-app', branch: 'main', effort: 'medium', speed: '60 tok/s', cacheHit: 0.97 }
     const at = (columns: number) => strip(statusText(figures, THEMES[0], { ...WIDE, columns, layout: TWO_ROWS }))
-    expect(at(200)).toContain('⛄ Context ━━━━──────── 32%')
-    expect(at(110)).toContain('⛄ Context ━━──── 32%')
+    expect(at(200)).toContain('⛄ ctx ━━━━──────── 32%')
+    expect(at(110)).toContain('⛄ ctx ━━──── 32%')
     expect(at(76)).toContain('⛄ ━━──── 32%')
     for (const columns of [200, 110, 76]) expect(at(columns).split('\n')).toHaveLength(2)
     expect(at(40).split('\n').length).toBeGreaterThan(2)
@@ -121,7 +134,7 @@ describe('status line text', () => {
     for (let i = 0; i < 3; i++) await clock.advance(250)
     expect(new Set(texts).size).toBeGreaterThanOrEqual(4)
     const [model, context] = themeAt(themeIndex(T0)).icons
-    expect(strip(texts[0] ?? '')).toContain(`${model} Opus 5.6 | my-app | $1.23 | 1h 15m | ${context} 32%`)
+    expect(strip(texts[0] ?? '')).toContain(`${model} Opus 5.6 | my-app | ${context} ctx 32%`)
     expect(runs).toBe(0)
   })
 })

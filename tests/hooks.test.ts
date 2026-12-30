@@ -176,9 +176,9 @@ describe('/theme-hud command and the pin file', () => {
     expect((await theme($, 'layout cache / folder')).text).toBe('Đã đổi bố cục: cache / folder')
     expect(w.files[`${HOME}/.claude/theme-hud/layout`]).toBe('cache / folder')
     await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'StatusLine', props: { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 140 } })
-    expect(String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')).toBe('♨ --\nmy-app')
+    expect(String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')).toBe('💾 Cache --\nmy-app')
     expect((await theme($, 'layout nope')).text).toContain('Không có thành phần')
-    expect((await theme($, 'layout reset')).text).toBe('Đã đổi bố cục: model effort folder branch cost time speed context session week cache')
+    expect((await theme($, 'layout reset')).text).toBe('Đã đổi bố cục: model effort folder branch speed context session week')
   })
 
   test('a failed write reports it and keeps the theme', async ($, on) => {
@@ -425,6 +425,7 @@ describe('output speed on the status line', () => {
     })
     await start($)
     await w.clock.settle()
+    await theme($, 'layout show cache')
     const props = { text: null, isManaged: false, isWorking: true, maxRows: 5, columns: 140 }
     const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'StatusLine', props })
     const shown = () => String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')
@@ -435,7 +436,13 @@ describe('output speed on the status line', () => {
     expect(live.at(-1)).toMatch(/\| ~\d+ tok\/s \|/)
     await ui.redraw({ ...props, isWorking: false })
     expect(shown()).toContain('| 60 tok/s |')
-    expect(shown()).toContain('| ♨ 75%')
+    expect(shown()).toContain('| 💾 Cache 75%')
+    // A reload of the mod raises session.start again.
+    await $.turn.complete({ answer: 'x', isAborted: false, reason: 'answer', durationMs: 2000, turnId: 't1', usage: { input_tokens: 1, output_tokens: 120, cache_read_input_tokens: 3, cache_creation_input_tokens: 0, model: 'm' } })
+    await start($)
+    await w.clock.settle()
+    await ui.redraw({ ...props, isWorking: false })
+    expect(shown()).toContain('| 60 tok/s |')
   })
 })
 

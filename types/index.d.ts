@@ -2,18 +2,22 @@
 export type ThemeHudShown = number
 
 /**
- * A counter bumped on each turn.complete so the TurnDuration rows re-read the
- * per-turn tok/s map (which turn.complete fills). Its value is never shown;
- * only the change matters, and it changes once per turn — not on theme ticks —
- * so history is not repainted by the rotation.
+ * Output speeds in tok/s: of the last response, and of each finished turn, oldest first.
+ * A turn is found by its `durationMs`: the TurnDuration row carries no turn id.
  */
-export type ThemeHudTpsTick = number
+export type ThemeHudSpeeds = {
+  measured: number | null
+  turns: readonly { durationMs: number; tokPerSec: string }[]
+}
+
+/** The effort level of the last request; null when it had none, or before the first one. */
+export type ThemeHudEffort = string | null
 
 /** Epoch milliseconds the status line's rainbow was last drawn for. */
 export type ThemeHudBeat = number
 
 declare module 'claude-code' {
   interface PluginState {
-    'theme-hud': { shown: ThemeHudShown; tpsTick: ThemeHudTpsTick; beat: ThemeHudBeat }
+    'theme-hud': { shown: ThemeHudShown; speeds: ThemeHudSpeeds; effort: ThemeHudEffort; beat: ThemeHudBeat }
   }
 }

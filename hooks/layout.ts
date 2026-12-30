@@ -5,7 +5,7 @@ export const PARTS = ['model', 'effort', 'folder', 'branch', 'cost', 'time', 'sp
 export type Part = (typeof PARTS)[number]
 export type Layout = ReadonlyArray<readonly Part[]>
 
-export const DEFAULT_LAYOUT: Layout = [['model', 'effort', 'folder', 'branch', 'cost', 'time', 'speed', 'context', 'session', 'week', 'cache']]
+export const DEFAULT_LAYOUT: Layout = [['model', 'effort', 'folder', 'branch', 'speed', 'context', 'session', 'week']]
 export const TWO_ROWS: Layout = [
   ['model', 'effort', 'folder', 'branch', 'cost', 'time', 'speed'],
   ['context', 'session', 'week', 'cache'],

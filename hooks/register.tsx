@@ -32,16 +32,22 @@ const SAMPLE_STATS = ['3m 12s', '84 tok/s'] as const
 const BEAT_MS = 250
 const PERIOD_MS = THEME_SECS * 1000
 const MAX_FROZEN = 500
+// Saved in the transcript at each turn, so the list stays short.
+const MAX_SAVED_SPEEDS = 100
 
 // The theme on screen. Only the sites that show "the current theme"
 // (PromptHint, SessionMode) read this atom, so writing it redraws exactly
 // those, nothing in the transcript.
 const shownAtom = atom({ plugin: 'theme-hud', key: 'shown' } as const, themeIndex(Date.now()))
 
-// Bumped once per finished turn so the TurnDuration rows re-read `tokPerSec`.
-// It never carries the value, only the change: it moves on turn.complete, not
-// on the theme tick, so the rotation never repaints the transcript.
-const tpsTickAtom = atom({ plugin: 'theme-hud', key: 'tpsTick' } as const, 0)
+// The speeds of the finished turns. The engine holds them, not this module: an update of
+// the mod reloads its code, and a resumed conversation gets them back. It moves on
+// turn.complete, not on the theme tick, so the rotation never repaints the transcript.
+const speedsAtom = atom({ plugin: 'theme-hud', key: 'speeds' } as const, { measured: null, turns: [] })
+
+// Kept over a reload of the mod, but not with the conversation: a resumed one can run at
+// another level.
+const effortAtom = atom({ plugin: 'theme-hud', key: 'effort' } as const, null)
 
 // The time the status line's rainbow is drawn for. Only the StatusLine hook
 // reads it, so the beat redraws that row alone.
@@ -59,10 +65,6 @@ let timer: Timer | undefined
 let beatTimer: Timer | undefined
 let notifiedTurn: string | undefined
 const frozen = new Map<string, number>() // TurnDuration requestId -> theme index
-// A finished main-loop turn's tok/s, keyed by its durationMs (the one field
-// both turn.complete and the TurnDuration row carry, since the render gives no
-// turnId). Bounded like `frozen`.
-const tokPerSec = new Map<number, string>()
 // Each row's tok/s, chosen once at the first draw that finds it and never
 // changed after, so a later turn with the same durationMs cannot rewrite an
 // older row's number. Keyed by requestId, bounded like `frozen`.
@@ -79,7 +81,6 @@ let charsPerToken: number | undefined
 
 // What the status line shows. Read again by `collect`, never while drawing.
 let figures: Figures | undefined
-let effort: string | undefined
 let cacheHit: number | undefined
 
 async function collect($: EngineInterface) {
@@ -243,6 +244,7 @@ export const register: Register = on => {
     samples = []
     measured = null
     try {
+      measured = (await read($, speedsAtom)).measured
       pin = await readPin($)
       applyLook(await readLook($))
       current = themeIndex(await $.clock.now(), pin)
@@ -329,7 +331,7 @@ export const register: Register = on => {
   // A pass-through streaming hook: observe each chunk, yield it unchanged.
   on('turn.step', async function* ($, e, next) {
     const main = e.agentId === undefined
-    if (main) effort = e.effort === undefined ? undefined : String(e.effort)
+    if (main) await update($, effortAtom, () => (e.effort === undefined ? null : String(e.effort)))
     const charsBefore = streamedChars
     const requestMs = await $.clock.now()
     const stream = next(e)
@@ -364,12 +366,12 @@ export const register: Register = on => {
     return next({ ...e, props: { ...e.props, word } })
   })
 
-  // 2. TurnDuration: theme frozen at the row's first draw. Reading tpsTickAtom
+  // 2. TurnDuration: theme frozen at the row's first draw. Reading speedsAtom
   // subscribes the row to turn.complete (not the theme tick), so a finished
   // turn repaints the duration rows once to pick up their tok/s, and the
   // rotation still never repaints history.
   on('ui.render', { component: 'TurnDuration' }, async ($, e) => {
-    await read($, tpsTickAtom)
+    const { turns } = await read($, speedsAtom)
     let i = frozen.get(e.requestId)
     if (i === undefined) {
       i = current
@@ -382,7 +384,7 @@ export const register: Register = on => {
     // this durationMs cannot change an older row's number on a repaint.
     let tps = frozenTps.get(e.requestId)
     if (tps === undefined) {
-      const found = tokPerSec.get(e.props.durationMs)
+      const found = turns.findLast(turn => turn.durationMs === e.props.durationMs)?.tokPerSec
       if (found !== undefined) {
         tps = found
         frozenTps.set(e.requestId, found)
@@ -424,6 +426,7 @@ export const register: Register = on => {
   // It takes the place of a `statusLine` command of the person's settings.
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     await read($, beatAtom)
+    const effort = (await read($, effortAtom)) ?? undefined
     if (!figures) return next(e)
     const now = await $.clock.now()
     const text = statusText({ ...figures, effort, speed: speedText(e.props.isWorking ? liveSpeed(samples, charsPerToken) : null, measured) }, themeAt(current), { nowMs: now, columns: e.props.columns, layout })
@@ -436,16 +439,14 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
     // Record tok/s only for a main-loop turn that answered: a subagent's turn
-    // would pollute the durationMs map and repaint every row, and an aborted or
+    // would pollute the list and repaint every row, and an aborted or
     // errored turn's rate is meaningless. Keyed by durationMs (the row carries
-    // no turnId); the tick bump then repaints the matching row.
+    // no turnId); the write then repaints the matching row.
     const tps = e.agentId === undefined && e.reason === 'answer' && e.usage ? formatTokPerSec(e.usage.output_tokens, e.durationMs) : null
     if (e.agentId === undefined) collectSoon($)
     if (tps) {
-      tokPerSec.set(e.durationMs, tps)
-      const oldest = tokPerSec.keys().next()
-      if (tokPerSec.size > MAX_FROZEN && !oldest.done) tokPerSec.delete(oldest.value)
-      await update($, tpsTickAtom, n => n + 1)
+      const turn = { durationMs: e.durationMs, tokPerSec: tps }
+      await update($, speedsAtom, ({ turns }) => ({ measured, turns: [...turns, turn].slice(-MAX_SAVED_SPEEDS) }), { lasts: 'transcript' })
     }
     if (e.agentId === undefined && e.reason === 'answer' && e.durationMs >= MIN_TOAST_TURN_MS && e.turnId !== notifiedTurn) {
       notifiedTurn = e.turnId

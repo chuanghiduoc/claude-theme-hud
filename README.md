@@ -61,16 +61,16 @@ Màu chạy dọc theo hàng, số % chuyển đỏ từ 80%. Muốn thành ph�
 <img src="assets/layouts.png" alt="Ba bố cục status line và lệnh tạo ra chúng">
 
 
-Mặc định là **một hàng** gọn, chỉ có số. Muốn hai hàng có thanh và nhãn thì `/theme-hud layout two`. Terminal hẹp thì thanh ngắn lại, bỏ nhãn, bỏ thanh, cuối cùng mới xuống hàng, nên không số nào bị cắt.
+Mặc định là **một hàng** gọn, mỗi số có tên đi kèm. Muốn hai hàng có thêm thanh thì `/theme-hud layout two`. Terminal hẹp thì một hàng bỏ giờ reset rồi xuống hàng, còn hai hàng thì thu thanh và bỏ tên trước, nên không số nào bị cắt.
 
 | Thành phần | Hiện gì |
 |---|---|
 | `model` `effort` `folder` `branch` | Model, mức effort (hiện từ lượt chat đầu tiên; model không có effort thì ẩn), thư mục, git branch |
-| `cost` `time` | Chi phí ước tính, thời gian phiên |
+| `cost` `time` | Chi phí ước tính, thời gian phiên. Mặc định ẩn, bật bằng `/theme-hud layout show cost`, `/theme-hud layout show time` |
 | `speed` | Tốc độ tok/s. Có dấu `~` là ước lượng lúc model đang viết; không có dấu là số đo của lần trả lời gần nhất, tính từ lúc gửi yêu cầu tới lúc nhận xong |
 | `context` | Phần context đã dùng |
-| `session` `week` | Hạn mức 5 giờ và 7 ngày. Tài khoản không có hạn mức nào thì phần đó không hiện |
-| `cache` | `♨ 97% · 58m`: 97% đầu vào của lần trả lời gần nhất đọc từ cache, và cache còn sống 58 phút. Số % xanh từ 70%, vàng từ 40%, dưới nữa là đỏ; thời gian chuyển vàng khi còn dưới 5 phút. `♨ nguội`: đã hết hạn, lượt sau phải ghi lại. `♨ --`: chưa có số liệu |
+| `session` `week` | Hạn mức 5 giờ và 7 ngày: phần đã dùng, rồi lúc tính lại từ đầu, ví dụ `7d 9% (Thứ 7 02/01 07:00)`. Tài khoản không có hạn mức nào thì phần đó không hiện |
+| `cache` | Mặc định ẩn, bật bằng `/theme-hud layout show cache`. `💾 Cache 97% · còn 58m`: 97% đầu vào của lần trả lời gần nhất đọc từ cache, và cache còn sống 58 phút. Số % xanh từ 70%, vàng từ 40%, dưới nữa là đỏ; thời gian chuyển vàng khi còn dưới 5 phút. `💾 Cache nguội`: đã hết hạn, lượt sau phải ghi lại. `💾 Cache --`: chưa có số liệu |
 
 ## 💬 Spinner
 
@@ -107,7 +107,7 @@ Tự xoay, 10 giây một chủ đề. Thích cái nào thì ghim: `/theme-hud t
 | `/theme-hud style accent` | Màu theo chủ đề |
 | `/theme-hud layout` | Xem bố cục status line và tên các thành phần |
 | `/theme-hud layout one` | Dồn các thành phần đang hiện lên một hàng |
-| `/theme-hud layout two` | Hai hàng, có thanh và nhãn |
+| `/theme-hud layout two` | Hai hàng, có thanh |
 | `/theme-hud layout model folder / context cache` | Đặt cả bố cục: `/` là xuống hàng, không ghi là ẩn |
 | `/theme-hud layout move cache 1 2` | Đưa `cache` lên hàng 1, vị trí 2 |
 | `/theme-hud layout hide cost` | Ẩn một thành phần (`show` để hiện lại) |

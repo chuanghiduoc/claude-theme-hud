@@ -27,16 +27,22 @@ const DETAILS = [
   { cells: 0, hasLabels: false, hasResets: true },
   { cells: 0, hasLabels: false, hasResets: false },
 ] as const
-const SHORTEST = DETAILS[4]
-type Detail = (typeof DETAILS)[number]
+// One row: the names always stay, because an icon alone, which changes with the theme,
+// does not tell what its figure is. A narrow terminal wraps the row instead.
+const ROW_DETAILS = [
+  { cells: 0, hasLabels: true, hasResets: true },
+  { cells: 0, hasLabels: true, hasResets: false },
+] as const
+type Detail = (typeof DETAILS)[number] | (typeof ROW_DETAILS)[number]
 // The footer's own padding, on both sides.
 const PADDING = 4
-const CACHE_ICON = '♨'
+// Two cells wide in every terminal, so it does not cover the text after it.
+const CACHE_ICON = '💾'
 const GOOD_HIT_PCT = 70
 const FAIR_HIT_PCT = 40
 const EXPIRES_SOON_MS = 5 * 60_000
 const SEPARATOR = ' | '
-const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+const WEEKDAYS = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
 const RED = '255;85;85'
 const GREEN = '80;250;123'
 const YELLOW = '255;209;102'
@@ -68,12 +74,13 @@ const duration = (ms: number): string => {
   return h > 0 ? `${h}h ${pad(min % 60)}m` : `${min}m`
 }
 
+/** "Thứ 7 02/01 07:00" */
 const resetDay = (iso: string): string => {
   const d = new Date(iso)
-  return `R:${WEEKDAYS[d.getDay()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return `${WEEKDAYS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-/** "⛄ Context ━━━━──────── 32%": the figure turns red near the limit. */
+/** "⛄ ctx ━━━━──────── 32%": the figure turns red near the limit. */
 const bar = (label: string, pct: number, cells: number): string => {
   const filled = Math.round((Math.min(100, Math.max(0, pct)) / 100) * cells)
   const figure = `${Math.round(pct)}%`
@@ -83,14 +90,16 @@ const bar = (label: string, pct: number, cells: number): string => {
 
 const hitColor = (pct: number) => (pct >= GOOD_HIT_PCT ? GREEN : pct >= FAIR_HIT_PCT ? YELLOW : RED)
 
-/** "♨ 97% · 58m": the share read from the cache, and the time until it expires. */
-const cacheText = (cacheHit: number | undefined, cache: SessionUsage['promptCache'], nowMs: number): string => {
+/** "💾 Cache 97% · còn 58m": the share read from the cache, and the time until it expires. */
+const cacheText = ({ cacheHit, usage: { promptCache: cache } }: Figures, nowMs: number, hasLabels: boolean): string => {
+  const label = hasLabels ? `${CACHE_ICON} Cache` : CACHE_ICON
   const left = (cache?.expiresAt ?? 0) - nowMs
-  if (cache && left <= 0) return paint(DIM, `${CACHE_ICON} nguội`)
+  if (cache && left <= 0) return paint(DIM, `${label} nguội`)
   const pct = cacheHit === undefined ? undefined : Math.round(cacheHit * 100)
-  const time = cache && paint(left < EXPIRES_SOON_MS ? YELLOW : DIM, left < 60_000 ? `${Math.ceil(left / 1000)}s` : duration(left))
-  if (pct === undefined) return time ? `${paint(GREEN, CACHE_ICON)} ${time}` : paint(DIM, `${CACHE_ICON} --`)
-  const hit = paint(hitColor(pct), `${CACHE_ICON} ${pct}%`)
+  const timeLeft = left < 60_000 ? `${Math.ceil(left / 1000)}s` : duration(left)
+  const time = cache && paint(left < EXPIRES_SOON_MS ? YELLOW : DIM, hasLabels ? `còn ${timeLeft}` : timeLeft)
+  if (pct === undefined) return time ? `${paint(GREEN, label)} ${time}` : paint(DIM, `${label} --`)
+  const hit = paint(hitColor(pct), `${label} ${pct}%`)
   return time ? `${hit} ${paint(DIM, '·')} ${time}` : hit
 }
 
@@ -99,11 +108,11 @@ export type Screen = { nowMs: number; columns: number; layout: Layout }
 
 const partTexts = (figures: Figures, theme: Theme, nowMs: number, { cells, hasLabels, hasResets }: Detail): Record<Part, string | undefined> => {
   const { usage } = figures
-  const [modelIcon, contextIcon, sessionIcon, weekIcon] = theme.icons
+  const [modelIcon, contextIcon] = theme.icons
   const session = usage.rateLimits.find(limit => limit.kind === 'five_hour')
   const week = usage.rateLimits.find(limit => limit.kind === 'seven_day')
   const label = (icon: string, name: string) => (hasLabels ? `${icon} ${name}` : icon)
-  const reset = (text: string | undefined) => (hasResets && text ? ` ${text}` : '')
+  const reset = (text: string | undefined) => (hasResets && text ? ` (${text})` : '')
   return {
     model: `${modelIcon} ${modelName(figures.model)}`,
     effort: figures.effort,
@@ -112,10 +121,10 @@ const partTexts = (figures: Figures, theme: Theme, nowMs: number, { cells, hasLa
     cost: usage.cost && `$${usage.cost.usd.toFixed(2)}`,
     time: duration(nowMs - usage.startedAt),
     speed: figures.speed,
-    context: bar(label(contextIcon, 'Context'), usage.context.percent ?? 0, cells),
-    session: session && bar(label(sessionIcon, 'Session'), session.percentUsed, cells) + reset(session.resetsAt && duration(Date.parse(session.resetsAt) - nowMs)),
-    week: week && bar(label(weekIcon, 'Weekly'), week.percentUsed, cells) + reset(week.resetsAt && resetDay(week.resetsAt)),
-    cache: cacheText(figures.cacheHit, usage.promptCache, nowMs),
+    context: bar(label(contextIcon, 'ctx'), usage.context.percent ?? 0, cells),
+    session: session && bar('5h', session.percentUsed, cells) + reset(session.resetsAt && `còn ${duration(Date.parse(session.resetsAt) - nowMs)}`),
+    week: week && bar('7d', week.percentUsed, cells) + reset(week.resetsAt && resetDay(week.resetsAt)),
+    cache: cacheText(figures, nowMs, hasLabels),
   }
 }
 
@@ -137,8 +146,8 @@ export const statusText = (figures: Figures, theme: Theme, { nowMs, columns, lay
     const texts = partTexts(figures, theme, nowMs, detail)
     return layout.map(parts => parts.map(part => texts[part]).filter((text): text is string => text !== undefined && text !== ''))
   }
-  // One row holds figures alone; the bars and their labels need the room of a second one.
-  const details = layout.length === 1 ? DETAILS.slice(3) : columns >= WIDE_COLUMNS ? DETAILS : DETAILS.slice(1)
+  // The bars need the room of a second row.
+  const details: readonly Detail[] = layout.length === 1 ? ROW_DETAILS : columns >= WIDE_COLUMNS ? DETAILS : DETAILS.slice(1)
   const fitting = details.map(rowsAt).find(rows => rows.every(parts => width(parts.join(SEPARATOR)) <= room))
-  return (fitting ?? rowsAt(SHORTEST)).flatMap(parts => wrap(parts, room)).join('\n')
+  return (fitting ?? rowsAt(details.at(-1) ?? DETAILS[4])).flatMap(parts => wrap(parts, room)).join('\n')
 }
