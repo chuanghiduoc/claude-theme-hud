@@ -54,7 +54,7 @@ Xem thử ngay: `/theme-hud notify test`. Thích kiểu cũ thì `/theme-hud not
 
 ## 🌈 Status line
 
-<img src="assets/statusline.png" alt="Status line một hàng ở ba chủ đề, có context, hạn mức và prompt cache">
+<img src="assets/statusline.png" alt="Status line một hàng ở ba chủ đề, có mức effort, tok/s, context và hạn mức">
 
 Màu chạy dọc theo hàng, số % chuyển đỏ từ 80%. Muốn thành phần nào nằm đâu thì xếp, không thích thì ẩn:
 
