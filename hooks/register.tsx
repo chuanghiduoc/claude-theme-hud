@@ -1,6 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
+import { effortInLogo, effortInSettings, parseEffort } from './effort'
 import { DEFAULT_LAYOUT, changeLayout, formatLayout, savedLayout } from './layout'
 import type { Layout } from './layout'
 import { setUpMinttyEmojis } from './mintty'
@@ -82,12 +83,30 @@ let charsPerToken: number | undefined
 // What the status line shows. Read again by `collect`, never while drawing.
 let figures: Figures | undefined
 let cacheHit: number | undefined
+// The newest level that the logo, a request, `/effort` or the settings gave.
+let effort: string | undefined
+let logoModel = ''
+
+async function setEffort($: EngineInterface, level: string | undefined) {
+  if (level === effort) return
+  effort = level
+  await update($, effortAtom, () => level ?? null)
+}
+
+async function savedEffort($: EngineInterface, model: string) {
+  return parseEffort(await $.env.get('CLAUDE_CODE_EFFORT_LEVEL')) ?? effortInSettings(await $.settings.read(), model)
+}
 
 async function collect($: EngineInterface) {
   const [usage, model, cwd] = await Promise.all([$.session.usage(), $.session.model(), $.session.cwd()])
+  // Each model keeps its own level. With none saved, the next request tells it.
+  if (effort === undefined || (figures && figures.model !== model)) {
+    const saved = await savedEffort($, model).catch(() => undefined)
+    if (saved) await setEffort($, saved)
+  }
   // No version control, or a session with no disk: the row has no branch.
   const copy = await $.vcs.detect({ path: cwd }).catch(() => null)
-  figures = { usage, model, folder: folderName(cwd), branch: copy?.branch ?? undefined, cacheHit }
+  figures = { usage, model, folder: folderName(cwd), branch: copy?.branch ?? undefined }
 }
 // Not awaited by the hooks: a figure that cannot be read keeps its last value.
 const collectSoon = ($: EngineInterface) => void collect($).catch(() => undefined)
@@ -245,6 +264,7 @@ export const register: Register = on => {
     measured = null
     try {
       measured = (await read($, speedsAtom)).measured
+      effort ??= (await read($, effortAtom)) ?? undefined
       pin = await readPin($)
       applyLook(await readLook($))
       current = themeIndex(await $.clock.now(), pin)
@@ -319,6 +339,24 @@ export const register: Register = on => {
     }
   })
 
+  // The person changed the level: show it now, not at the next request.
+  on('command.run', { command: 'effort' }, async ($, e, next) => {
+    const done = await next(e)
+    const level = parseEffort(e.args.trim().toLowerCase()) ?? (await savedEffort($, await $.session.model()).catch(() => undefined))
+    if (level) await setEffort($, level)
+    return done
+  })
+
+  // Read only: the logo names the level before any request does. No atom here, because a
+  // hook that draws cannot write one; the status line reads `effort` at its next beat.
+  on('ui.render', { component: 'Welcome' }, ($, e, next) => {
+    if (e.props.isLive && e.props.model !== '' && e.props.model !== logoModel) {
+      logoModel = e.props.model
+      effort = effortInLogo(logoModel)
+    }
+    return next(e)
+  })
+
   // Mark the turn's start (main loop only; a subagent raises no turn.start).
   on('turn.start', async ($, e, next) => {
     turnStartMs = await $.clock.now()
@@ -331,7 +369,7 @@ export const register: Register = on => {
   // A pass-through streaming hook: observe each chunk, yield it unchanged.
   on('turn.step', async function* ($, e, next) {
     const main = e.agentId === undefined
-    if (main) await update($, effortAtom, () => (e.effort === undefined ? null : String(e.effort)))
+    if (main) await setEffort($, e.effort === undefined ? undefined : String(e.effort))
     const charsBefore = streamedChars
     const requestMs = await $.clock.now()
     const stream = next(e)
@@ -426,10 +464,9 @@ export const register: Register = on => {
   // It takes the place of a `statusLine` command of the person's settings.
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     await read($, beatAtom)
-    const effort = (await read($, effortAtom)) ?? undefined
     if (!figures) return next(e)
     const now = await $.clock.now()
-    const text = statusText({ ...figures, effort, speed: speedText(e.props.isWorking ? liveSpeed(samples, charsPerToken) : null, measured) }, themeAt(current), { nowMs: now, columns: e.props.columns, layout })
+    const text = statusText({ ...figures, effort, cacheHit, speed: speedText(e.props.isWorking ? liveSpeed(samples, charsPerToken) : null, measured) }, themeAt(current), { nowMs: now, columns: e.props.columns, layout })
     return next({ ...e, props: { ...e.props, text: animate(text, current, now / 1000, style) } })
   })
 

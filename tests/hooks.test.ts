@@ -406,6 +406,29 @@ describe('tok/s on the duration line', () => {
   })
 })
 
+describe('effort on the status line', () => {
+  test('from the logo before any request, then from /effort', async ($, on) => {
+    const w = world(on)
+    on('session.usage', () => ({ value: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] } }))
+    on('session.model', () => ({ value: 'claude-opus-5-6' }))
+    on('session.cwd', () => ({ value: '/work/my-app' }))
+    on('settings.read', () => ({ value: { modelSettings: { 'claude-opus-5-6': { effortLevel: 'low' } } } }))
+    on('vcs.detect', () => null)
+    await start($)
+    await w.clock.settle()
+    const props = { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 140 }
+    const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'StatusLine', props })
+    const shown = async () => {
+      await ui.redraw(props)
+      return String(w.seen.StatusLine.text).replace(/\u001b\[[0-9;]*m/g, '')
+    }
+    await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'Welcome', props: { version: '1', model: 'Opus 5.6 with high effort', plan: '', cwd: '', agent: null, isLive: true } })
+    expect(await shown()).toContain('Opus 5.6 | high | my-app')
+    await run($, 'effort', 'max')
+    expect(await shown()).toContain('Opus 5.6 | max | my-app')
+  })
+})
+
 describe('output speed on the status line', () => {
   test('live while text streams, measured when the response ended', async ($, on) => {
     const w = world(on)

@@ -65,7 +65,7 @@ Mặc định là **một hàng** gọn, mỗi số có tên đi kèm. Muốn ha
 
 | Thành phần | Hiện gì |
 |---|---|
-| `model` `effort` `folder` `branch` | Model, mức effort (hiện từ lượt chat đầu tiên; model không có effort thì ẩn), thư mục, git branch |
+| `model` `effort` `folder` `branch` | Model, mức effort (model không có effort thì ẩn), thư mục, git branch |
 | `cost` `time` | Chi phí ước tính, thời gian phiên. Mặc định ẩn, bật bằng `/theme-hud layout show cost`, `/theme-hud layout show time` |
 | `speed` | Tốc độ tok/s. Có dấu `~` là ước lượng lúc model đang viết; không có dấu là số đo của lần trả lời gần nhất, tính từ lúc gửi yêu cầu tới lúc nhận xong |
 | `context` | Phần context đã dùng |
